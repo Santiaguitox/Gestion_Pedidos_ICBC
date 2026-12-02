@@ -1,0 +1,581 @@
+{
+ "rutaBase": "https://d343t93odde9ul.cloudfront.net/minisites/ICBC/botones/2026/",
+ "botones": [
+  {
+   "archivo": "Btn_Bajate_La_App.png",
+   "texto": "Bajate la app",
+   "ancho": 194,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Acredita_Tu_Jubilacion_En_ICBC.png",
+   "texto": "Acreditá tu jubilación en ICBC",
+   "ancho": 400,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Activalo_Ahora.png",
+   "texto": "Activalo ahora",
+   "ancho": 228,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Bajate_La_App.png",
+   "texto": "Bajate la app",
+   "ancho": 228,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Cobra_Tu_Sueldo_En_ICBC.png",
+   "texto": "Cobrá tu sueldo en ICBC",
+   "ancho": 335,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Compra_Ahora.png",
+   "texto": "Comprá ahora",
+   "ancho": 228,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Compra_Ahora_Pleno_R.png",
+   "texto": "Comprá ahora",
+   "ancho": 228,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "rojo",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Compra_Tu_Entrada.png",
+   "texto": "Comprá tu entrada",
+   "ancho": 280,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Conoce_Los_Mix_De_Inversiones.png",
+   "texto": "Conocé los mix de inversiones",
+   "ancho": 420,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Conoce_Los_Montos.png",
+   "texto": "Conocé los montos",
+   "ancho": 280,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Conoce_Mas.png",
+   "texto": "Conocé más",
+   "ancho": 194,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Conoce_Mas_Pleno_R.png",
+   "texto": "Conocé más",
+   "ancho": 194,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "rojo",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Descargar_Presentacion.png",
+   "texto": "Descargar presentación",
+   "ancho": 345,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Descubri_Mas.png",
+   "texto": "Descubrí más",
+   "ancho": 212,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Empeza_Ahora.png",
+   "texto": "Empezá ahora",
+   "ancho": 228,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Empeza_Ahora_Pleno_R.png",
+   "texto": "Empezá ahora",
+   "ancho": 228,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "rojo",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Entra_A_ICBC_Mobile_Banking.png",
+   "texto": "Entrá a ICBC Mobile Banking",
+   "ancho": 388,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Entra_A_La_App.png",
+   "texto": "Entrá a la app",
+   "ancho": 228,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Financia_Tu_Empresa.png",
+   "texto": "Financiá tu empresa",
+   "ancho": 280,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Hacelo_Ahora.png",
+   "texto": "Hacelo ahora",
+   "ancho": 220,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Hacete_Cliente.png",
+   "texto": "Hacete cliente",
+   "ancho": 228,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Hacete_Cliente_ICBC_Pymes.png",
+   "texto": "Hacete cliente ICBC Pymes",
+   "ancho": 355,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Inscribite_Ahora.png",
+   "texto": "Inscribite ahora",
+   "ancho": 250,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Inverti_Ahora.png",
+   "texto": "Invertí ahora",
+   "ancho": 228,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Ir_A_ICBC_Multipay.png",
+   "texto": "Ir a ICBC Multipay",
+   "ancho": 260,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Llama_Ahora.png",
+   "texto": "Llamá ahora",
+   "ancho": 194,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Mira_Como_Hacerlo_Aca.png",
+   "texto": "Mirá cómo hacerlo acá",
+   "ancho": 330,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Recomenda_Ahora.png",
+   "texto": "Recomendá ahora",
+   "ancho": 280,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Registrate_Ahora.png",
+   "texto": "Registrate ahora",
+   "ancho": 264,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Reserva_Tu_Lugar.png",
+   "texto": "Reservá tu lugar",
+   "ancho": 260,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Sacalo_Ahora.png",
+   "texto": "Sacalo ahora",
+   "ancho": 228,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Simula_Tu_Prestamo.png",
+   "texto": "Simulá tu préstamo",
+   "ancho": 280,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Simular_Ahora.png",
+   "texto": "Simular ahora",
+   "ancho": 228,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Ver_Beneficios.png",
+   "texto": "Ver beneficios",
+   "ancho": 228,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Ver_Mas.png",
+   "texto": "Ver más",
+   "ancho": 150,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Ver_Mas_Beneficios.png",
+   "texto": "Ver más beneficios",
+   "ancho": 280,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Bull_Ver_Sucursales.png",
+   "texto": "Ver sucursales",
+   "ancho": 240,
+   "alto": 58,
+   "icono": "bull",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Cobra_Tu_Sueldo_En_ICBC.png",
+   "texto": "Cobrá tu sueldo en ICBC",
+   "ancho": 332,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Cobra_Tu_Sueldo_En_ICBC_Pleno_R_Texto_M.png",
+   "texto": "Cobrá tu sueldo en ICBC",
+   "ancho": 332,
+   "alto": 58,
+   "icono": null,
+   "fondo": "rojo",
+   "colorTexto": "marron"
+  },
+  {
+   "archivo": "Btn_Compra_Ahora.png",
+   "texto": "Comprá ahora",
+   "ancho": 207,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Compra_Ahora_Pleno_R.png",
+   "texto": "Comprá ahora",
+   "ancho": 206,
+   "alto": 58,
+   "icono": null,
+   "fondo": "rojo",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Conoce_Mas.png",
+   "texto": "Conocé más",
+   "ancho": 194,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Conoce_Mas_Pleno_R.png",
+   "texto": "Conocé más",
+   "ancho": 170,
+   "alto": 58,
+   "icono": null,
+   "fondo": "rojo",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Conoce_Mas_Pleno_R_Texto_M.png",
+   "texto": "Conocé más",
+   "ancho": 194,
+   "alto": 58,
+   "icono": null,
+   "fondo": "rojo",
+   "colorTexto": "marron"
+  },
+  {
+   "archivo": "Btn_Empeza_Ahora.png",
+   "texto": "Empezá ahora",
+   "ancho": 225,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Entra_A_La_App.png",
+   "texto": "Entrá a la app",
+   "ancho": 206,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Hacete_Cliente_ICBC_EB.png",
+   "texto": "Hacete cliente ICBC Exclusive Banking",
+   "ancho": 490,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Hacete_Cliente_ICBC_EB_Pleno_R_Texto_M.png",
+   "texto": "Hacete cliente ICBC Exclusive Banking",
+   "ancho": 490,
+   "alto": 58,
+   "icono": null,
+   "fondo": "rojo",
+   "colorTexto": "marron"
+  },
+  {
+   "archivo": "Btn_Hacete_Cliente_ICBC_EB_Texto_N.png",
+   "texto": "Hacete cliente ICBC Exclusive Banking",
+   "ancho": 490,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "negro"
+  },
+  {
+   "archivo": "Btn_Hacete_ICBC_EB_Texto_N.png",
+   "texto": "Hacete ICBC Exclusive Banking",
+   "ancho": 385,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "negro"
+  },
+  {
+   "archivo": "Btn_Ico_Agenda_A_Tu_Oficial.png",
+   "texto": "Agendá a tu oficial",
+   "ancho": 310,
+   "alto": 58,
+   "icono": "ico",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Ico_Agenda_A_Tus_Oficiales.png",
+   "texto": "Agendá a tus oficiales",
+   "ancho": 335,
+   "alto": 58,
+   "icono": "ico",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Ico_Cobra_Tu_Sueldo_En_ICBC.png",
+   "texto": "Cobrá tu sueldo en ICBC",
+   "ancho": 348,
+   "alto": 58,
+   "icono": "ico",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Ico_Hacete_Cliente_ICBC_EB_Texto_N.png",
+   "texto": "Hacete cliente ICBC Exclusive Banking",
+   "ancho": 445,
+   "alto": 58,
+   "icono": "ico",
+   "fondo": "transparente",
+   "colorTexto": "negro"
+  },
+  {
+   "archivo": "Btn_Ico_Pedilo_Ahora.png",
+   "texto": "Pedilo ahora",
+   "ancho": 226,
+   "alto": 58,
+   "icono": "ico",
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Inscribite_Ahora.png",
+   "texto": "Inscribite ahora",
+   "ancho": 230,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Ir_A_ICBC_Mobile_Banking.png",
+   "texto": "Ir a ICBC Mobile Banking",
+   "ancho": 330,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Simula_Tu_Prestamo_100_Online.png",
+   "texto": "Simulá tu préstamo 100% online",
+   "ancho": 435,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Simula_Tu_Prestamo_100_Online_Pleno_R_Texto_M.png",
+   "texto": "Simulá tu préstamo 100% online",
+   "ancho": 430,
+   "alto": 58,
+   "icono": null,
+   "fondo": "rojo",
+   "colorTexto": "marron"
+  },
+  {
+   "archivo": "Btn_Simular_Ahora.png",
+   "texto": "Simular ahora",
+   "ancho": 225,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Suscribir_Ahora.png",
+   "texto": "Suscribir ahora",
+   "ancho": 240,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Ver_Beneficios.png",
+   "texto": "Ver beneficios",
+   "ancho": 225,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Ver_Mas_Beneficios.png",
+   "texto": "Ver más beneficios",
+   "ancho": 275,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "base"
+  },
+  {
+   "archivo": "Btn_Ver_Todas_Las_Comisiones.png",
+   "texto": "Ver todas las comisiones",
+   "ancho": 355,
+   "alto": 58,
+   "icono": null,
+   "fondo": "transparente",
+   "colorTexto": "base"
+  }
+ ]
+}

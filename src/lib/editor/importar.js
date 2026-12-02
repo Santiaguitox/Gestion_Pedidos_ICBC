@@ -2,7 +2,7 @@
 // exportadas por este editor) y heurística (importarHeuristico,
 // piezas externas de la plataforma). Contraparte de exportar.js.
 
-import { FIRMA_INSTITUCIONAL_DEFAULT, LEGAL_FIJO_HTML, TEMAS, TEMA_DEFAULT } from './constantes.js'
+import { FIRMA_INSTITUCIONAL_DEFAULT, LEGAL_FIJO_HTML, TEMAS, TEMA_DEFAULT, fondosDeTema } from './constantes.js'
 import { BLOQUES, BLOQUES_CONTENIDO, buscarMalba } from './bloques.js'
 import { ROJO_ACENTO, avisoMigracionRojo, migrarColoresSegmentoModuloDoble, migrarRojoAnterior } from './colores.js'
 import { detectarHeaderEnHtml, detectarHeaderPorSlug, reconciliarHeader, resolverHeaderImportado } from './headersCompat.js'
@@ -201,8 +201,8 @@ export function importarDesdeHtml(html) {
   // escribe, y no se repite en ningún otro <td> de la plantilla.
   let tema = TEMA_DEFAULT
   for (const [key, def] of Object.entries(TEMAS)) {
-    const anclaContenido = `style="background-color: ${def.bgContenido};" width="100%" valign="top" bgcolor="${def.bgContenido}"`
-    if (html.includes(anclaContenido)) { tema = key; break }
+    const hayAncla = fondosDeTema(def).some(bg => html.includes(`style="background-color: ${bg};" width="100%" valign="top" bgcolor="${bg}"`))
+    if (hayAncla) { tema = key; break }
   }
   const colorTextoDetectado = TEMAS[tema].colorTexto
 
@@ -2256,6 +2256,7 @@ export function importarHeuristico(html) {
   }
   let tema = TEMA_DEFAULT
   let mejorDistancia = Infinity
+  let fondoCercano = { color: null, distancia: Infinity }
   const todosLosTdOTable = [...html.matchAll(/<(?:td|table)\b[^>]*>/gi)]
   for (const tdMatch of todosLosTdOTable) {
     if (tdMatch.index >= tabla.inicioTag) continue // solo candidatos ANTERIORES a la tabla de contenido
@@ -2263,14 +2264,21 @@ export function importarHeuristico(html) {
     const colorStyle = colorDeAtributo(tag, 'background-color', true)
     const colorBgcolor = colorDeAtributo(tag, 'bgcolor', false)
     if (!colorStyle || !colorBgcolor || colorStyle !== colorBgcolor) continue
+    // Fondo más cercano antes del contenido, sea o no de un tema conocido.
+    const distanciaFondo = tabla.inicioTag - tdMatch.index
+    if (distanciaFondo < fondoCercano.distancia) fondoCercano = { color: colorStyle, distancia: distanciaFondo }
     for (const [key, def] of Object.entries(TEMAS)) {
-      if (colorStyle === def.bgContenido.toLowerCase()) {
+      if (fondosDeTema(def).some(bg => colorStyle === bg.toLowerCase())) {
         const distancia = tabla.inicioTag - tdMatch.index
         if (distancia < mejorDistancia) { mejorDistancia = distancia; tema = key }
         break
       }
     }
   }
+  // Si el color de fondo no identificó ningún tema, la marca del header sí puede: una
+  // pieza con header Mall es Mall, aunque el negro del fondo cambie en otro rediseño.
+  // Solo cuando el fondo más cercano al contenido es un color oscuro que ningún tema conoce.
+  if (fondoCercano.distancia < mejorDistancia && fondoCercano.color !== '#ffffff' && detectarHeaderEnHtml(html).marcaId === 'Mall') tema = 'mall'
   // Las filas detectadas fuera del área de contenido esperada (ver
   // comentario grande más arriba) se agregan SIEMPRE como código
   // personalizado, al final del canvas — no tiene sentido intentar

@@ -7,6 +7,9 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { GripVertical, Trash2, Eye, Download, X, Code, Lock, Image, FileText, Layout, ChevronDown, Check, Type, Underline, RotateCcw, Plus, Loader2, Copy, ClipboardCheck, AlertCircle, Link2, Pencil, Info, Save, FolderOpen, User } from 'lucide-react'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import ImportarDesdePedido from '@/components/editor/ImportarDesdePedido'
+import { hayBorradorPedido } from '@/lib/editor/pedido/borrador.js'
+import { botonesPorTexto, buscarBotones, botonDeSrc, cambiarBotonEnHtml, etiquetaVariante, urlDeBoton } from '@/lib/editor/pedido/botones.js'
+import { llamarIaPedido, marcarPedidoCargado } from '@/lib/editor/pedido/interpretarPedidoClient.js'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { useAuth } from '@/context/useAuth'
 import { supabase } from '@/lib/supabase'
@@ -580,6 +583,38 @@ function PanelEditorHeader({ bandaHeader, onCambiar }) {
   )
 }
 
+// ─── Selector de botón: lista de botones de la biblioteca ────────────────
+// Al elegir uno cambia la imagen, el alt y el tamaño del botón (el link y el
+// resto del bloque quedan como están). Las opciones salen de src/data/botones.json.
+function SelectorBoton({ html, onCambiar }) {
+  const [busqueda, setBusqueda] = useState('')
+  const src = (String(html).match(/<img\b[^>]*?\bsrc=["']([^"']+)["']/i) ?? [])[1] ?? ''
+  const actual = botonDeSrc(src)
+  const encontrados = buscarBotones(busqueda)
+  const grupos = botonesPorTexto(encontrados)
+  return (
+    <div className="ep-seccion">
+      <div className="ep-seccion-titulo">Botón de la biblioteca</div>
+      <input className="ep-campo-input" type="search" autoComplete="off" value={busqueda}
+        onChange={e => setBusqueda(e.target.value)} placeholder="Buscar por texto o variante (ej. conocé, rojo, sin ícono)" />
+      <select className="ep-campo-input ep-boton-select" value={actual?.archivo ?? ''}
+        onChange={e => { const b = encontrados.find(x => x.archivo === e.target.value); if (b) onCambiar(b) }}>
+        {!actual && <option value="">Imagen propia (elegí un botón para cambiarla)</option>}
+        {actual && !encontrados.some(b => b.archivo === actual.archivo) && <option value={actual.archivo} hidden>{actual.texto} · {etiquetaVariante(actual)}</option>}
+        {grupos.map(g => (
+          <optgroup key={g.texto} label={g.texto}>
+            {g.botones.map(b => <option key={b.archivo} value={b.archivo}>{etiquetaVariante(b)}</option>)}
+          </optgroup>
+        ))}
+      </select>
+      <div className="ep-boton-cuenta">{encontrados.length ? `${encontrados.length} ${encontrados.length === 1 ? 'botón' : 'botones'}` : 'Ningún botón coincide con la búsqueda'}</div>
+      {actual && (
+        <div className="ep-boton-preview"><img src={urlDeBoton(actual)} alt={actual.texto} width={actual.ancho} height={actual.alto} /></div>
+      )}
+    </div>
+  )
+}
+
 function PanelEditor({ bloque, onActualizar, onSwap, onActualizarEstilos }) {
   const [htmlLocal, setHtmlLocal] = useState(bloque.htmlEditado || bloque.html)
   const [saving, setSaving] = useState(false)
@@ -1082,6 +1117,9 @@ function PanelEditor({ bloque, onActualizar, onSwap, onActualizarEstilos }) {
             </div>
           )
         })()}
+        {bloque.slug === 'Btn' && (
+          <SelectorBoton html={htmlLocal} onCambiar={b => setHtmlLocal(prev => cambiarBotonEnHtml(prev, b))} />
+        )}
         {campos.map((campo, i) => {
           if (campo.tipo === 'texto') return (
             <div key={i} className="ep-seccion">
@@ -1429,6 +1467,10 @@ export default function EditorPiezas() {
   // "Desde pedido" está en prueba: solo super_admin. Para abrirla a más
   // roles, sumarlos acá y en ROLES_PERMITIDOS de la Edge Function.
   const puedeImportarDesdePedido = role === 'super_admin'
+  const [pedidoAncho, setPedidoAncho] = useState(false)
+  // Cerrar el modal de importar con un clic afuera solo si el clic EMPEZÓ afuera
+  // (arrastrar desde adentro, ej. seleccionando texto, y soltar afuera no cierra).
+  const overlayImportarPresionado = useRef(false)
   const [busqueda, setBusqueda] = useState('')
   // Pestaña activa del selector CG/EB/Pay dentro de "Header" en la
   // biblioteca — no es parte del borrador persistido, es solo un
@@ -2290,7 +2332,8 @@ export default function EditorPiezas() {
 
   function cerrarModalImportar() {
     setShowImportar(false)
-    setImportarModo('html')
+    // Con un pedido en curso, al volver a abrir el modal se retoma ahí.
+    setImportarModo(puedeImportarDesdePedido && hayBorradorPedido() ? 'pedido' : 'html')
     setImportarHtmlInput('')
     setImportarUrlInput('')
     setImportarError('')
@@ -2608,6 +2651,9 @@ export default function EditorPiezas() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
+    // cerrarModalImportar se recrea en cada render; el efecto se vuelve a armar
+    // cuando se abre o cierra un modal, que es cuando importa.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showPreview, showImportar])
 
   const selectedBloque = canvas.find(b => b.instanceId === selectedId)
@@ -2816,7 +2862,7 @@ export default function EditorPiezas() {
 
           {(() => {
             const GRUPOS_CONTENIDO = [
-              { label: 'Texto', slugs: ['Bloque_Texto_Base', 'Borde_Izq_Rojo_Texto'] },
+              { label: 'Texto', slugs: ['Bloque_Texto_Base', 'Borde_Izq_Rojo_Texto', 'Titular_Fondo_Rojo'] },
               { label: 'Bullets', slugs: ['Bullet_Bull_Rojo', 'Bullet_Bull_Rojo_Margen', 'Bullet_Titular_Negro'] },
               { label: 'Módulos de imagen', slugs: ['Imagen_Libre', 'Modulo_Doble_Clasico', 'Modulo_Doble_Con_Imagen_Punteada'] },
               { label: 'Mix Texto + Imagen', slugs: ['Destacado_Icono_Texto', 'Icono_Separador_Rojo_Texto', 'Icono_Grande_Separador_Rojo_Texto', 'Destacado_Topes_Promo', 'Modulo_Canal_Feriado', 'CG_Modulo_Simple_Editable_PF', 'Destacado_GiftCard_BigBox'] },
@@ -3229,15 +3275,19 @@ export default function EditorPiezas() {
 
       {/* ── Modal importar ── */}
       {showImportar && (
-        <div className="ep-preview-overlay" onClick={cerrarModalImportar}>
-          <div className={`ep-importar-modal ${importarResultado?.resultado ? 'ep-importar-modal-ancho' : ''}`} onClick={e => e.stopPropagation()}>
+        <div
+          className="ep-preview-overlay"
+          onMouseDown={e => { overlayImportarPresionado.current = e.target === e.currentTarget }}
+          onClick={e => { if (overlayImportarPresionado.current && e.target === e.currentTarget) cerrarModalImportar() }}
+        >
+          <div className={`ep-importar-modal ${importarResultado?.resultado || pedidoAncho ? 'ep-importar-modal-ancho' : ''} ${pedidoAncho ? 'ep-pedido-modal-alto' : ''}`} onClick={e => e.stopPropagation()}>
             <div className="ep-preview-header">
               <div className="ep-preview-titulo-wrap">
                 <span className="ep-preview-titulo">Importar pieza</span>
                 <span className="ep-preview-subtitulo">
                   {importarCargando
                     ? 'Procesando la estructura de la pieza…'
-                    : !importarResultado ? (puedeImportarDesdePedido && importarModo === 'pedido' ? 'Pegá el pedido del cliente y la pieza de referencia' : 'Pegá el HTML o ingresá el link de la pieza') : 'Revisá el resultado antes de cargarlo'}
+                    : !importarResultado ? (puedeImportarDesdePedido && importarModo === 'pedido' ? (pedidoAncho ? 'Corregí el pedido y volvé a interpretar' : 'Pegá el pedido del cliente y la pieza de referencia') : 'Pegá el HTML o ingresá el link de la pieza') : 'Revisá el resultado antes de cargarlo'}
                 </span>
               </div>
               {/* Switch Desktop/Mobile — mismo patrón que el modal de
@@ -3258,19 +3308,41 @@ export default function EditorPiezas() {
             {/* Paso 1: entrada — tabs HTML/URL, mismo patrón que
                 Revisión de envíos. Se reemplaza por el resumen en
                 cuanto hay un resultado analizado. */}
-            {!importarResultado && !importarCargando && (
+            {!importarResultado && !importarCargando && puedeImportarDesdePedido && importarModo === 'pedido' && (
+              <ImportarDesdePedido
+                cabecera={
+                  <div className="ep-importar-tabs">
+                    <button onClick={() => { setImportarModo('html'); setImportarError('') }}>HTML</button>
+                    <button onClick={() => { setImportarModo('url'); setImportarError('') }}>URL</button>
+                    <button className="active">Desde pedido</button>
+                  </div>
+                }
+                llamarIa={llamarIaPedido}
+                marcarCargado={marcarPedidoCargado}
+                renderPreview={resultado => (
+                  <AutoIframe
+                    className="ep-importar-preview-iframe"
+                    title="Preview de la pieza"
+                    srcDoc={`<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;">${generarExport({ ...resultado })}</body></html>`}
+                  />
+                )}
+                onAncho={setPedidoAncho}
+                onAplicar={aplicarResultadoImportado}
+                onCancelar={cerrarModalImportar}
+              />
+            )}
+
+            {!importarResultado && !importarCargando && !(puedeImportarDesdePedido && importarModo === 'pedido') && (
               <div className="ep-importar-body">
                 <div className="ep-importar-tabs">
                   <button className={importarModo === 'html' ? 'active' : ''} onClick={() => { setImportarModo('html'); setImportarError('') }}>HTML</button>
                   <button className={importarModo === 'url' ? 'active' : ''} onClick={() => { setImportarModo('url'); setImportarError('') }}>URL</button>
                   {puedeImportarDesdePedido && (
-                    <button className={importarModo === 'pedido' ? 'active' : ''} onClick={() => { setImportarModo('pedido'); setImportarError('') }}>Desde pedido</button>
+                    <button onClick={() => { setImportarModo('pedido'); setImportarError('') }}>Desde pedido</button>
                   )}
                 </div>
 
-                {puedeImportarDesdePedido && importarModo === 'pedido' ? (
-                  <ImportarDesdePedido onAplicar={aplicarResultadoImportado} onCancelar={cerrarModalImportar} />
-                ) : importarModo === 'html' ? (
+                {importarModo === 'html' ? (
                   <textarea
                     className="ep-importar-input"
                     autoComplete="off"
@@ -3289,14 +3361,12 @@ export default function EditorPiezas() {
                   />
                 )}
 
-                {!(puedeImportarDesdePedido && importarModo === 'pedido') && importarError && <div className="ep-importar-error">{importarError}</div>}
+                {importarError && <div className="ep-importar-error">{importarError}</div>}
 
-                {!(puedeImportarDesdePedido && importarModo === 'pedido') && (
-                  <div className="ep-importar-footer">
-                    <button className="ep-btn ep-btn-ghost" onClick={cerrarModalImportar}>Cancelar</button>
-                    <button className="ep-btn ep-btn-primary" onClick={analizarImportacion}>Analizar</button>
-                  </div>
-                )}
+                <div className="ep-importar-footer">
+                  <button className="ep-btn ep-btn-ghost" onClick={cerrarModalImportar}>Cancelar</button>
+                  <button className="ep-btn ep-btn-primary" onClick={analizarImportacion}>Analizar</button>
+                </div>
               </div>
             )}
 

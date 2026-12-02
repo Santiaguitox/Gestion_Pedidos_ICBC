@@ -56,6 +56,7 @@ ${estilosDesktop ? `${estilosDesktop}\n` : ''}@media screen and (max-width: 600p
   .mobile-hide { display: none !important; }
   .mobile-height { height: 140px !important; }
   .img-max { width: 100% !important; max-width: 100% !important; height: auto !important; }
+  .img-max-90 { width: 90% !important; max-width: 90% !important; height: auto !important; }
   .img-max-product { width: 50% !important; max-width: 50% !important; height: auto !important; }
   .img-max-Logo { width: 85% !important; max-width: 85% !important; height: auto !important; }
   .max-width { max-width: 100% !important; }

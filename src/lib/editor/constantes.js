@@ -27,9 +27,14 @@ import { SEGMENTOS } from './headers.js'
 export const TEMAS = {
   icbc:   { label: 'ICBC',   bgContenido: '#ffffff', colorTexto: '#333333', conBorde: true,  colorSwatch: '#D0111B' },
   avisos: { label: 'Avisos', bgContenido: '#dcd2c9', colorTexto: '#333333', conBorde: false, colorSwatch: '#dcd2c9' },
-  mall:   { label: 'Mall',   bgContenido: '#2e2f31', colorTexto: '#ffffff', conBorde: true,  colorSwatch: '#2e2f31' },
+  // Mall: desde el rediseño 2026 las piezas semanales usan el negro de la marca (#0d131a).
+  // #2e2f31 es el fondo anterior: se sigue reconociendo al importar.
+  mall:   { label: 'Mall',   bgContenido: '#0d131a', bgLegado: ['#2e2f31'], colorTexto: '#ffffff', conBorde: true,  colorSwatch: '#0d131a' },
 }
 export const TEMA_DEFAULT = 'icbc'
+
+// Fondos de contenido que identifican a un tema: el actual y los anteriores.
+export const fondosDeTema = def => [def.bgContenido, ...(def.bgLegado ?? [])]
 
 
 export const LEGAL_FIJO_HTML = `El titular de los datos personales tiene la facultad de ejercer el derecho de acceso a los mismos en forma gratuita a intervalos no inferiores a 6 meses, salvo que acredite un interés legítimo al efecto conforme lo establecido en el art. 14 inc. 3 de la ley 25.326. La agencia de acceso a la información pública, en su carácter de órgano de control de la ley 25.326 tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales. Para contactar a la misma: Av. Pte. Gral. Julio A. Roca 710, piso 2 - C1067ABP – CABA / Tel.: +54 (11) 3988-3968 <a style="color: #333333; text-decoration: underline;" target="_blank" href="https://www.argentina.gob.ar/aaip/datospersonales">https://www.argentina.gob.ar/aaip/datospersonales</a> - <a style="color: #333333; text-decoration: underline;" target="_blank" href="mailto:datospersonales@aaip.gob.ar">datospersonales@aaip.gob.ar</a>. Nuestra política de envío de correo electrónico no incluye la solicitud de ningún tipo de información por este medio de comunicación, es por tal motivo que, ante la llegada de una comunicación que le parezca no habitual, le recomendamos no responder ni ingresar en el mismo datos personales y/o claves de acceso y/o información de sus productos, por favor, háganos llegar la misma a la siguiente dirección de correo: <a style="color: #333333; text-decoration: underline;" target="_blank" href="mailto:seguridadinternet@icbc.com.ar">seguridadinternet@icbc.com.ar</a> o contáctenos al 0810-555-9200 de lunes a viernes de 8 a 20 horas o, sábados, domingos y feriados de 10 a 18 horas, o bien desde el exterior, al (54-11) 4820-9200. Los links adjuntos en esta pieza remiten únicamente a páginas de publicidad. Industrial and Commercial Bank of China (Argentina) S.A.U. es una Sociedad Anónima Unipersonal bajo la Ley Argentina. Su accionista limita su responsabilidad al capital aportado. Florida 99, CABA, CUIT 30709447846.`
