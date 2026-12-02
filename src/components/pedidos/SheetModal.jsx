@@ -4,6 +4,7 @@ import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { X, Plus, Trash2 } from 'lucide-react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
+import { conCantidadPorFila } from '@/lib/sheetFilas'
 
 const TIPOS_ENVIO_LABELS = { test: 'Test', real: 'Real', otro: 'Otro' }
 
@@ -398,7 +399,7 @@ export function SheetModal({ pedido, entregables, onClose, onConfirm }) {
   async function ejecutarConfirm() {
     setSaving(true)
     setConfirmPendientes(null)
-    await onConfirm(armarFilas())
+    await onConfirm(conCantidadPorFila(armarFilas()))
     setSaving(false)
   }
 
@@ -464,6 +465,11 @@ export function SheetModal({ pedido, entregables, onClose, onConfirm }) {
                       }}
                       placeholder="Cantidad…"
                     />
+                    {!sinProgramacion && totalEnviosConfigurados > 1 && (
+                      <p className="ap-hint" style={{ margin: '4px 0 0' }}>
+                        Se registran {totalEnviosConfigurados} filas; cada una va con 1 envío.
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="sheet-grid-2">
