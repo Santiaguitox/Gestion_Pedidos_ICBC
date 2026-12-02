@@ -13,6 +13,7 @@
 //  - números y URLs nuevos tienen que estar en el pedido (o ya estar en el
 //    original): si no, se rechaza y pasa a duda (la IA no inventa datos)
 
+import { leerArchivosLinks, urlConArchivo, hrefCorresponde } from './archivosLinks.js'
 import { actualizarCampoEnHtml } from '../campos.js'
 import { formatoHtml } from './formato.js'
 import { TITULAR_BLOQUE, MAX_PALABRAS_TITULAR, textoDeTitular, armarTitularHtml } from './titulares.js'
@@ -872,6 +873,24 @@ export function aplicarOperaciones({ resultado, fichas: fichasEntrada, operacion
     canvas[f._b] = { ...b, htmlEditado: html }
   }
 
+  // Links por nombre de archivo ("Nombre archivo del link de X: ...pdf"): carpeta del link de la
+  // referencia + archivo del pedido. Los <a> viven dentro de los bloques de texto, por eso se
+  // cambian sobre el HTML ya armado. Se avisa para verificar que el archivo esté subido.
+  const archivosAplicados = []
+  for (const a of leerArchivosLinks(pedido)) {
+    for (let bi = 0; bi < canvas.length; bi++) {
+      if (quitados.has(bi)) continue
+      const html = htmlDe(canvas[bi])
+      const m = [...html.matchAll(/<a\b[^>]*?href=(["'])(.*?)\1/gi)].find(x => hrefCorresponde(x[2], a.clave))
+      const url = m ? urlConArchivo(m[2], a.archivo) : null
+      if (!m || !url || url === m[2]) continue
+      canvas[bi] = { ...canvas[bi], htmlEditado: html.split(m[0]).join(m[0].replace(m[2], url)) }
+      finales.push({ id: `archivo.${archivosAplicados.length}`, tipo: 'link', bloque: canvas[bi].nombre, bloqueIdx: bi, antes: m[2], despues: url })
+      archivosAplicados.push({ ...a, url })
+      break
+    }
+  }
+
   // Links que estaban en un texto (<a href>) y el texto nuevo ya no tiene.
   const hrefsDe = h => [...String(h ?? '').matchAll(/href=["']([^"']+)["']/gi)].map(m => m[1])
   const linksSacados = []
@@ -1039,7 +1058,8 @@ export function aplicarOperaciones({ resultado, fichas: fichasEntrada, operacion
   // Renglones del pedido que no entraron en la pieza.
   // Se compara contra todo el texto final de la pieza (tablas y bloques sin fichas incluidos).
   const textoPieza = [...canvas.map(b => textoPlano(htmlDe(b))), ...legalesAdicionales.map(l => textoPlano(l.texto))].join(' ')
-  const sinLugar = lineasSinLugar(pedido, fichasVivas, textoActual, insertadas, `${extraNorm} ${textoPieza}`)
+  const norm_archivos = archivosAplicados.map(a => norm(a.linea)).join(' ')
+  const sinLugar = lineasSinLugar(pedido, fichasVivas, textoActual, insertadas, `${extraNorm} ${textoPieza} ${norm_archivos}`)
   for (const linea of lineasInstruccion(pedido, fichasVivas, textoActual, insertadas, `${extraNorm} ${textoPieza}`).slice(0, 5)) {
     dudas.push({
       titulo: 'El pedido pide algo que la app no hace sola',
@@ -1054,6 +1074,19 @@ export function aplicarOperaciones({ resultado, fichas: fichasEntrada, operacion
       titulo: 'Dato del pedido que no está en la pieza',
       texto: `El pedido trae "${linea.slice(0, 160)}" y no aparece en la pieza. Si corresponde, hay que agregarlo a mano en el editor.`,
       seccion: 'copy', bloqueante: false, origen: 'sin-lugar', motivo: 'sin_lugar',
+    })
+  }
+
+  // Links armados con el nombre de archivo del pedido: la duda de la IA ("faltan los links") sobra.
+  if (archivosAplicados.length) {
+    for (let i = dudas.length - 1; i >= 0; i--) {
+      const d = dudas[i]
+      if (d.origen === 'ia' && d.seccion === 'link' && archivosAplicados.some(a => String(d.texto ?? '').includes(a.archivo))) dudas.splice(i, 1)
+    }
+    dudas.push({
+      titulo: 'Links armados con el nombre de archivo del pedido',
+      texto: `El pedido trae solo el nombre de archivo. Se mantuvo la carpeta de la referencia: ${archivosAplicados.map(a => a.url).join(' · ')}. Verificá que los archivos estén subidos con ese nombre en esa ruta.`,
+      seccion: 'link', bloqueante: false, origen: 'link-archivo',
     })
   }
 
@@ -1145,7 +1178,8 @@ export function aplicarOperaciones({ resultado, fichas: fichasEntrada, operacion
   const secs = leerSecciones(pedido)
   const finLegal = fechaMasTardia(legalesAdicionales.map(l => textoPlano(l.texto)).join(' '))
   if (finLegal && !fechaViejaEnLegal) {
-    for (const [seccion, texto] of [['fecha', secs.fecha], ['copy', secs.copy]]) {
+    const sinFechasPosteriores = t => String(t ?? '').split(/\r?\n/).filter(l => !/^[ \t]*(?:[-•*][ \t]*)?\**[ \t]*(?:fecha[ \t]+de[ \t]+)?(?:liquidaci|emisi|pago|vencimiento|amortizaci)/i.test(l)).join('\n')
+    for (const [seccion, texto] of [['fecha', secs.fecha], ['copy', sinFechasPosteriores(secs.copy)]]) {
       const pasada = leerFechas(texto ?? '').find(f => compararFechas({ d: f.d, m: f.m, a: f.a ?? finLegal.a }, finLegal) > 0)
       if (!pasada) continue
       // "Actualicemos fecha" sin fecha nueva: una sola duda, en rojo, que dice qué falta.

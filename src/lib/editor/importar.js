@@ -1025,6 +1025,20 @@ export function marcarEstructurasObsoletasParaPreview(html) {
 // porque esa tabla tiene MUCHAS tablas anidadas adentro (cada bloque
 // trae las suyas) y un regex naive cortaría en el primer </table>
 // interno, no en el real.
+// Posición donde se cierra el tag que abre en `inicio` (balanceando anidados del mismo nombre).
+// Devuelve Infinity si no cierra. Espera el HTML sin comentarios.
+function cierreDeTag(html, inicio, nombre) {
+  const re = new RegExp(`<(/?)${nombre}\\b[^>]*>`, 'gi')
+  re.lastIndex = inicio
+  let profundidad = 0
+  let m
+  while ((m = re.exec(html)) !== null) {
+    profundidad += m[1] ? -1 : 1
+    if (profundidad === 0) return m.index + m[0].length
+  }
+  return Infinity
+}
+
 export function encontrarTablaContenido(html) {
   // Prioridad 1: id="Show" — exclusivo de la tabla de contenido en
   // Familia A, nunca aparece en ningún otro lugar de la plantilla.
@@ -2258,8 +2272,13 @@ export function importarHeuristico(html) {
   let mejorDistancia = Infinity
   let fondoCercano = { color: null, distancia: Infinity }
   const todosLosTdOTable = [...html.matchAll(/<(?:td|table)\b[^>]*>/gi)]
+  // Un fondo de tema tiene que ENVOLVER a la tabla de contenido. La banda del header
+  // (una tabla negra que se cierra antes del contenido) no cuenta: una pieza de
+  // contenido blanco con header negro no es una pieza Mall.
+  const htmlSinComentarios = html.replace(/<!--[\s\S]*?-->/g, c => ' '.repeat(c.length))
   for (const tdMatch of todosLosTdOTable) {
     if (tdMatch.index >= tabla.inicioTag) continue // solo candidatos ANTERIORES a la tabla de contenido
+    if (cierreDeTag(htmlSinComentarios, tdMatch.index, tdMatch[0].match(/^<(\w+)/)[1]) < tabla.inicioTag) continue
     const tag = tdMatch[0]
     const colorStyle = colorDeAtributo(tag, 'background-color', true)
     const colorBgcolor = colorDeAtributo(tag, 'bgcolor', false)
