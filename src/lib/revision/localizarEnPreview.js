@@ -4,10 +4,13 @@
 //   { tipo: 'link',     href, texto? }
 //   { tipo: 'texto',    fragmento }
 //   { tipo: 'atributo', atributo: 'alt' | 'title', fragmento }
+//   { tipo: 'color',    valor }   (rojo anterior en style/bgcolor/color)
 // localizarElemento() lo busca en el documento del preview; irAElemento()
 // además hace scroll y lo resalta un rato. Los hallazgos sin `ref`
 // (estructura, CSS, legales…) no son clickeables.
 // Módulo sin dependencias del navegador salvo en irAElemento().
+
+import { usaRojoAnterior } from '@/lib/revision/rojoAnterior'
 
 const BLOQUES = new Set(['TD', 'TH', 'TR', 'TABLE', 'P', 'DIV', 'LI', 'UL', 'OL', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BR', 'CENTER', 'SECTION'])
 // SUP: las marcas de nota (1), (*) no entran en el texto que se le mandó a la IA.
@@ -98,6 +101,11 @@ export function localizarElemento(doc, ref) {
       recorrer(doc.body, n => {
         if (!hallado && normalizar(n.getAttribute(ref.atributo)).includes(buscado)) hallado = n
       })
+      return hallado
+    }
+    case 'color': {
+      let hallado = null
+      recorrer(doc.body, n => { if (!hallado && usaRojoAnterior(n)) hallado = n })
       return hallado
     }
     case 'texto':

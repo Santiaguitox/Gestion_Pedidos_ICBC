@@ -67,6 +67,10 @@ export function textoParaBuscar(ref, html) {
       const antesDelAmp = href.split('&')[0]
       return [href, conAmp, antesDelAmp].find(c => c && html.includes(c)) ?? href
     }
+    case 'color': {
+      const v = ref.valor ?? ''
+      return html && !html.toLowerCase().includes(v.toLowerCase()) ? 'rgb(196, 22, 28)' : v
+    }
     case 'texto':
     case 'atributo':
       return elegirTexto(ref.fragmento ?? '', html)

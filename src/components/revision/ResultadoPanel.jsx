@@ -198,6 +198,7 @@ export default function ResultadoPanel({ resultados, onIr, html }) {
                       })}
                     </div>
                   ))}
+                  <ItemsList onIr={onIr} html={html} label="Detalle menor" items={resultados.rojoAnterior?.advertencias} color="var(--yellow-text)" />
                 </div>
                 <span className="re-obsoleta-badge">Error grave</span>
               </div>
@@ -206,6 +207,7 @@ export default function ResultadoPanel({ resultados, onIr, html }) {
                 <div className="re-card-body">
                   <div className="re-card-title"><span className="re-card-num">10</span>Estructuras obsoletas detectadas</div>
                   <div className="re-card-detail">No se detectaron coincidencias con plantillas obsoletas</div>
+                  <ItemsList onIr={onIr} html={html} label="Detalle menor" items={resultados.rojoAnterior?.advertencias} color="var(--yellow-text)" />
                 </div>
                 <span className="re-card-icon"><Check size={15} strokeWidth={3} /></span>
               </>

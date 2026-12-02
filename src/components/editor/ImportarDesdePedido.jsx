@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, AlertTriangle, ArrowDown, ArrowRight, Ban, Check, ChevronDown, Eye, ImagePlus, Link2, Loader2, RefreshCw, Sparkles } from 'lucide-react'
 import { interpretarPedido } from '@/lib/editor/pedido/index.js'
 import { htmlAMarcado } from '@/lib/editor/pedido/formato.js'
-import { leerImagenesPedido, validarSeleccion, armarTextoDeLecturas, TIPOS_IMAGEN } from '@/lib/editor/pedido/leerImagenesClient.js'
+import { leerImagenesPedido, leerAltsDeImagenes, validarSeleccion, armarTextoDeLecturas, TIPOS_IMAGEN } from '@/lib/editor/pedido/leerImagenesClient.js'
 import { contarResueltos, gravedadPorSeccion } from '@/lib/editor/pedido/comparar.js'
 import { SECCIONES, posicionesSecciones } from '@/lib/editor/pedido/secciones.js'
 import { leerBorrador, guardarBorrador, borrarBorrador } from '@/lib/editor/pedido/borrador.js'
@@ -99,6 +99,8 @@ export default function ImportarDesdePedido({ cabecera, llamarIa, marcarCargado,
   const taRef = useRef(null)
   const taEntradaRef = useRef(null)
   const inputImgRef = useRef(null)
+  // Alts leídos de las imágenes nuevas, por URL: reinterpretar el pedido no vuelve a leer la misma imagen.
+  const altsCacheRef = useRef(new Map())
   const [leyendoImg, setLeyendoImg] = useState(false)
   const [avisosImg, setAvisosImg] = useState([])
 
@@ -174,6 +176,7 @@ export default function ImportarDesdePedido({ cabecera, llamarIa, marcarCargado,
   function reiniciar() {
     borrarBorrador()
     sesionIdRef.current = null
+    altsCacheRef.current = new Map()
     cacheRef.current = { clave: '', html: '' }
     setPedido(''); setRefUrl(''); setRefHtml(''); setRefModo('url'); setRefAbierta(false)
     setSalida(null); setPedidoInterpretado(''); setIteracion(0); setResueltos(0)
@@ -219,7 +222,12 @@ export default function ImportarDesdePedido({ cabecera, llamarIa, marcarCargado,
       const referenciaHtml = await obtenerReferenciaHtml()
       if (!sesionIdRef.current) sesionIdRef.current = crypto.randomUUID()
       const sesionId = sesionIdRef.current
-      const r = await interpretarPedido({ pedido, referenciaHtml, llamarIa: args => llamarIa({ ...args, sesionId }) })
+      const r = await interpretarPedido({
+        pedido,
+        referenciaHtml,
+        llamarIa: args => llamarIa({ ...args, sesionId }),
+        leerAlts: urls => leerAltsDeImagenes({ urls, sesionId, cache: altsCacheRef.current }),
+      })
       if (r.error) {
         setError(r.error)
         setResultadoReferencia(r.resultadoReferencia ?? null)

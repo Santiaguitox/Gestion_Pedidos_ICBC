@@ -633,6 +633,13 @@ export function aplicarOperaciones({ resultado, fichas: fichasEntrada, operacion
       if (!literalEnPedido(alt, pedido)) { rechazar(op, 'ese texto no figura tal cual en el pedido (no se inventa contenido)'); return }
       if (alt === (f.alt ?? '')) return
       cambios.push({ id: f.id, tipo: 'alt', bloque: f.bloque, bloqueIdx: f._b, antes: f.alt ?? '', despues: alt })
+    } else if (op.op === 'alt_leido') {
+      // Texto leído de la imagen por la lectura de imágenes (no de la IA que interpreta): no tiene que
+      // figurar en el pedido. Solo lo agrega el orquestador (index.js); el servidor no deja pasar esta op.
+      if (f.tipo !== 'imagen') { rechazar(op, 'no es una imagen'); return }
+      const alt = sinTags(op.alt).trim()
+      if (!alt || alt === (f.alt ?? '')) return
+      cambios.push({ id: f.id, tipo: 'alt', bloque: f.bloque, bloqueIdx: f._b, antes: f.alt ?? '', despues: alt, leido: true })
     } else {
       rechazar(op, 'operación desconocida')
     }
@@ -1105,7 +1112,16 @@ export function aplicarOperaciones({ resultado, fichas: fichasEntrada, operacion
     dudas.push({
       titulo: 'La imagen nueva conserva el texto alternativo de la referencia',
       texto: `Se cambió la imagen de ${c.bloque}, pero su texto alternativo (alt) sigue siendo "${String(alt).slice(0, 100)}". Revisalo.`,
-      seccion: c.id === 'hdr' ? 'header' : 'copy', bloqueante: false, origen: 'alt-viejo',
+      seccion: c.id === 'hdr' ? 'header' : 'copy', bloqueante: false, origen: 'alt-viejo', imagenId: c.id,
+    })
+  }
+  // Alt que se leyó de la imagen nueva: se aplicó, pero conviene mirarlo.
+  for (const c of finales) {
+    if (c.tipo !== 'alt' || !c.leido) continue
+    dudas.push({
+      titulo: 'El texto alternativo se leyó de la imagen nueva',
+      texto: `Se cambió la imagen de ${c.bloque} y su texto alternativo (alt) se leyó de la imagen: "${String(c.despues).slice(0, 100)}". Revisá que esté bien.`,
+      seccion: c.id === 'hdr' ? 'header' : 'copy', bloqueante: false, origen: 'alt-leido',
     })
   }
 

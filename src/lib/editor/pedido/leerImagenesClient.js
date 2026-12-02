@@ -78,3 +78,39 @@ export async function leerImagenesPedido({ archivos, sesionId }) {
   }
   return (await res.json()).lecturas ?? []
 }
+
+// Texto leído de una imagen → alt: una sola línea y espacios normales. Sin texto, o con partes
+// ilegibles, no se propone alt ('' = dejar el aviso de siempre).
+export const MAX_ALT = 300
+export function altDeLectura(l) {
+  if (!l || l.estado !== 'ok' || !l.hay_texto) return ''
+  const t = String(l.texto ?? '').replace(/\s+/g, ' ').trim()
+  if (!t || /\[ilegible\]/i.test(t)) return ''
+  return t.length > MAX_ALT ? `${t.slice(0, MAX_ALT).replace(/\s+\S*$/, '')}…` : t
+}
+
+// Lee el texto de imágenes ya publicadas en el CDN (las del pedido) para usarlo como alt.
+// Devuelve { [url]: alt } solo con las que se pudieron leer. `cache` (Map url → alt o '') evita
+// volver a leer la misma imagen cuando el PM reinterpreta el pedido.
+export async function leerAltsDeImagenes({ urls, sesionId, cache = new Map() }) {
+  const unicas = [...new Set(urls)]
+  const faltan = unicas.filter(u => !cache.has(u))
+  if (faltan.length) {
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) throw new Error('Sin sesión')
+    const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/leer-imagen-pedido`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ urls: faltan, sesion_id: sesionId }),
+      signal: AbortSignal.timeout(90_000),
+    })
+    if (!res.ok) throw new Error(`No se pudo leer la imagen (HTTP ${res.status}).`)
+    for (const l of (await res.json()).lecturas ?? []) {
+      // Un tope diario o un error puntual no se guardan: se reintenta en la próxima interpretación.
+      if (l.estado === 'ok') cache.set(l.url, altDeLectura(l))
+    }
+  }
+  const alts = {}
+  for (const u of unicas) if (cache.get(u)) alts[u] = cache.get(u)
+  return alts
+}

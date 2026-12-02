@@ -8,6 +8,7 @@ import { ValidarAltCoincideImagen, combinarAltConIA } from '@/lib/revision/altIA
 import { verificarAltsConIA } from '@/lib/revision/altIAClient'
 import { ValidarOrtografiaYRedaccion } from '@/lib/revision/ortografia'
 import { revisarOrtografiaConIA } from '@/lib/revision/ortografiaClient'
+import { buscarRojoAnterior } from '@/lib/revision/rojoAnterior'
 import { buscarLinksObsoletos, combinarLinksConObsoletos } from '@/lib/revision/terminosObsoletos'
 
 // El dominio/subdominio de icommarketing.com puede variar entre quien
@@ -139,6 +140,8 @@ export async function correrRevisionCompleta({ modo, url, html, onProgreso }) {
       links: combinarLinksConObsoletos(links, buscarLinksObsoletos(doc)),
       altImagenes: combinarAltConIA(altBasico, altIA),
       dimensiones, resumenTemplates, ortografia,
+      // Detalle menor en la tarjeta 10: no entra en resumirResultados.
+      rojoAnterior: buscarRojoAnterior(htmlAAnalizar),
     },
   }
 }

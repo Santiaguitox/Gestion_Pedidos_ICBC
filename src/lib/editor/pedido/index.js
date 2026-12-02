@@ -8,7 +8,7 @@ import { pedidoSinLegal, legalEsInstruccion, extraerLegal } from './secciones.js
 import { quitarMarcas } from './formato.js'
 import { reordenarBloques } from './orden.js'
 
-export async function interpretarPedido({ pedido: pedidoMarcado, referenciaHtml, llamarIa, hoy }) {
+export async function interpretarPedido({ pedido: pedidoMarcado, referenciaHtml, llamarIa, leerAlts, hoy }) {
   // El resto trabaja con el texto sin **negrita**; las marcas se usan al cargar textos.
   const pedido = quitarMarcas(pedidoMarcado)
   if (!String(pedido ?? '').trim()) return { error: 'Pegá el texto del pedido.' }
@@ -36,15 +36,32 @@ export async function interpretarPedido({ pedido: pedidoMarcado, referenciaHtml,
   }
   if (respuesta?.no_verificable) return { error: respuesta.mensaje || 'La IA no pudo interpretar el pedido.', razon: respuesta.razon, resultadoReferencia: importado.resultado }
 
-  const aplicado = aplicarOperaciones({
+  const aplicar = operaciones => aplicarOperaciones({
     resultado: resultadoBase,
     fichas,
-    operaciones: respuesta?.operaciones ?? [],
+    operaciones,
     dudasIa: respuesta?.dudas ?? [],
     pedido,
     pedidoMarcado,
     ...(hoy ? { hoy } : {}),
   })
+  const operacionesIa = respuesta?.operaciones ?? []
+  let aplicado = aplicar(operacionesIa)
+
+  // Imágenes nuevas que conservarían el alt de la referencia: se lee el texto de la imagen y se
+  // vuelve a aplicar con ese alt. Si la lectura falla o la imagen no tiene texto, queda el aviso.
+  if (leerAlts) {
+    const pendientes = aplicado.dudas.filter(d => d.origen === 'alt-viejo' && d.imagenId)
+    const urls = pendientes
+      .map(d => ({ id: d.imagenId, url: aplicado.cambios.find(c => c.tipo === 'imagen' && c.id === d.imagenId)?.despues }))
+      .filter(x => /^https:\/\//i.test(String(x.url ?? '')))
+    if (urls.length) {
+      let leidos = {}
+      try { leidos = (await leerAlts(urls.map(x => x.url))) ?? {} } catch { leidos = {} }
+      const altOps = urls.filter(x => leidos[x.url]).map(x => ({ id: x.id, op: 'alt_leido', alt: leidos[x.url] }))
+      if (altOps.length) aplicado = aplicar([...operacionesIa, ...altOps])
+    }
+  }
   if (orden) aplicado.cambios = [orden.cambio, ...aplicado.cambios]
   return { ...aplicado, avisosImportacion: importado.avisos ?? [], confianzaImportacion: importado.confianza }
 }

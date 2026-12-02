@@ -4,11 +4,15 @@ import { corsHeaders, requireUser, errorResponse } from '../_shared/auth.ts'
 // ============================================================================
 // leer-imagen-pedido
 //
-// "Desde pedido" del Editor de Piezas, etapa 2. El PM adjunta capturas o
-// creatividades con texto que mandó el cliente; esta función las lee (modelo
-// de visión barato) y devuelve el TEXTO LITERAL de cada una. El texto vuelve
-// al pedido como texto editable: el PM lo revisa y recién después se
-// interpreta el pedido (con el otro modelo, que trabaja solo con texto).
+// "Desde pedido" del Editor de Piezas, etapa 2. Lee imágenes (modelo de visión
+// barato) y devuelve el TEXTO LITERAL de cada una. Dos modos de entrada:
+//  - imagenes: el PM adjunta capturas o creatividades con texto que mandó el
+//    cliente (base64). El texto vuelve al pedido como texto editable: el PM lo
+//    revisa y recién después se interpreta el pedido (con el otro modelo, que
+//    trabaja solo con texto).
+//  - urls: imágenes ya publicadas en el CDN que el pedido puso en la pieza.
+//    La app usa el texto leído como alt de la imagen nueva. Solo se aceptan
+//    URLs https del CDN propio (coincidencia exacta de host).
 //
 // Defensas (mismas capas que verificar-alt-imagenes / interpretar-pedido):
 //  1. Usuario logueado, activo y con el rol permitido.
@@ -33,6 +37,8 @@ import { corsHeaders, requireUser, errorResponse } from '../_shared/auth.ts'
 const ROLES_PERMITIDOS = ['super_admin']
 
 const MAX_IMAGENES = 3
+const MAX_URLS = 6
+const HOST_IMAGENES_PERMITIDO = 'd343t93odde9ul.cloudfront.net'
 const MAX_BYTES_IMAGEN = 4 * 1024 * 1024
 const MAX_BASE64 = Math.ceil(MAX_BYTES_IMAGEN * 4 / 3) + 8
 const MAX_NOMBRE = 120
@@ -71,9 +77,10 @@ const FIRMAS: Record<string, string> = {
 
 type Razon = 'tope_diario' | 'ia_no_disponible' | 'sin_configurar' | 'sin_credito' | 'imagen_no_legible' | 'respuesta_invalida'
 
-interface Entrada { nombre: string; media_type: string; base64: string }
+interface Entrada { nombre: string; media_type?: string; base64?: string; url?: string }
 interface Lectura {
   nombre: string
+  url?: string
   estado: 'ok' | 'no_verificable'
   texto: string
   hay_texto: boolean
@@ -157,7 +164,9 @@ async function intentarLectura(apiKey: string, e: Entrada): Promise<Intento> {
         messages: [{
           role: 'user',
           content: [
-            { type: 'image', source: { type: 'base64', media_type: e.media_type, data: e.base64 } },
+            e.url
+              ? { type: 'image', source: { type: 'url', url: e.url } }
+              : { type: 'image', source: { type: 'base64', media_type: e.media_type, data: e.base64 } },
             { type: 'text', text: 'Transcribí el texto de la imagen.' },
           ],
         }],
@@ -226,6 +235,17 @@ function errorDeEntrada(x: Record<string, unknown>): string | null {
   return null
 }
 
+function urlPermitida(src: unknown): src is string {
+  if (typeof src !== 'string' || src.length > 2000) return false
+  let u: URL
+  try { u = new URL(src) } catch { return false }
+  return u.protocol === 'https:' && u.hostname.toLowerCase() === HOST_IMAGENES_PERMITIDO && !u.username && !u.password && !u.port
+}
+
+function nombreDeUrl(src: string): string {
+  try { return decodeURIComponent(new URL(src).pathname.split('/').pop() ?? '').slice(0, MAX_NOMBRE) || 'imagen' } catch { return 'imagen' }
+}
+
 // Registro permanente de gasto (pedido_ia_registro). Nunca rompe la lectura.
 // deno-lint-ignore no-explicit-any
 async function registrarUso(supabaseAdmin: any, fila: Record<string, unknown>) {
@@ -244,21 +264,31 @@ serve(async (req) => {
   try {
     const { user, profile, supabaseAdmin } = await requireUser(req, ROLES_PERMITIDOS)
 
-    let body: { imagenes?: unknown; sesion_id?: unknown }
+    let body: { imagenes?: unknown; urls?: unknown; sesion_id?: unknown }
     try { body = await req.json() } catch { return json({ error: 'Cuerpo inválido' }, 400) }
 
-    if (!Array.isArray(body.imagenes) || body.imagenes.length === 0 || body.imagenes.length > MAX_IMAGENES) {
-      return json({ error: `Se esperan entre 1 y ${MAX_IMAGENES} imágenes` }, 400)
-    }
     const entradas: Entrada[] = []
-    for (const x of body.imagenes as Array<Record<string, unknown>>) {
-      const problema = errorDeEntrada(x)
-      if (problema) return json({ error: problema }, 400)
-      entradas.push({
-        nombre: recortar(x.nombre, MAX_NOMBRE).replace(/[\r\n]+/g, ' ').trim() || 'imagen',
-        media_type: x.media_type as string,
-        base64: x.base64 as string,
-      })
+    if (body.urls !== undefined) {
+      if (!Array.isArray(body.urls) || body.urls.length === 0 || body.urls.length > MAX_URLS) {
+        return json({ error: `Se esperan entre 1 y ${MAX_URLS} URLs` }, 400)
+      }
+      for (const u of body.urls as unknown[]) {
+        if (!urlPermitida(u)) return json({ error: 'URL de imagen no permitida' }, 400)
+        entradas.push({ nombre: nombreDeUrl(u), url: u })
+      }
+    } else {
+      if (!Array.isArray(body.imagenes) || body.imagenes.length === 0 || body.imagenes.length > MAX_IMAGENES) {
+        return json({ error: `Se esperan entre 1 y ${MAX_IMAGENES} imágenes` }, 400)
+      }
+      for (const x of body.imagenes as Array<Record<string, unknown>>) {
+        const problema = errorDeEntrada(x)
+        if (problema) return json({ error: problema }, 400)
+        entradas.push({
+          nombre: recortar(x.nombre, MAX_NOMBRE).replace(/[\r\n]+/g, ' ').trim() || 'imagen',
+          media_type: x.media_type as string,
+          base64: x.base64 as string,
+        })
+      }
     }
     const sesionId = typeof body.sesion_id === 'string' && RE_UUID.test(body.sesion_id) ? body.sesion_id : null
 
@@ -278,7 +308,7 @@ serve(async (req) => {
     if (!apiKey) {
       console.error('[leer-imagen-pedido] Falta el secreto ANTHROPIC_API_KEY')
       await registro({ estado: 'lectura_imagen_sin_configurar' })
-      return json({ lecturas: entradas.map(e => ({ nombre: e.nombre, ...sinLeer('sin_configurar') })) })
+      return json({ lecturas: entradas.map(e => ({ nombre: e.nombre, ...(e.url ? { url: e.url } : {}), ...sinLeer('sin_configurar') })) })
     }
     const { data: otorgadas, error: errorTope } = await supabaseAdmin
       .rpc('lectura_imagen_consumir', { p_cantidad: entradas.length, p_tope: TOPE_DIARIO })
@@ -286,7 +316,7 @@ serve(async (req) => {
     const cupo = errorTope ? 0 : Math.max(0, Math.min(entradas.length, Number(otorgadas) || 0))
 
     // Se leen solo las imágenes que tienen cupo; el resto vuelve como tope_diario.
-    const lecturas: Lectura[] = entradas.map(e => ({ nombre: e.nombre, ...sinLeer('tope_diario') }))
+    const lecturas: Lectura[] = entradas.map(e => ({ nombre: e.nombre, ...(e.url ? { url: e.url } : {}), ...sinLeer('tope_diario') }))
     const pendientes = Array.from({ length: cupo }, (_, i) => i)
     let siguiente = 0
     const trabajador = async () => {
@@ -295,10 +325,10 @@ serve(async (req) => {
         const { intento, tokensEntrada, tokensSalida } = await leer(apiKey, entradas[i])
         const gasto = { tokens_entrada: tokensEntrada, tokens_salida: tokensSalida, costo_usd: costoUsd(tokensEntrada, tokensSalida) }
         if (intento.ok) {
-          lecturas[i] = { nombre: entradas[i].nombre, estado: 'ok', ...intento.datos }
+          lecturas[i] = { nombre: entradas[i].nombre, ...(entradas[i].url ? { url: entradas[i].url } : {}), estado: 'ok', ...intento.datos }
           await registro({ estado: 'lectura_imagen', ...gasto })
         } else {
-          lecturas[i] = { nombre: entradas[i].nombre, ...sinLeer(intento.razon) }
+          lecturas[i] = { nombre: entradas[i].nombre, ...(entradas[i].url ? { url: entradas[i].url } : {}), ...sinLeer(intento.razon) }
           await registro({ estado: `lectura_imagen_${intento.razon}`, ...gasto })
         }
       }
