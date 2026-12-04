@@ -1081,7 +1081,7 @@ export function aplicarOperaciones({ resultado, fichas: fichasEntrada, operacion
   if (archivosAplicados.length) {
     for (let i = dudas.length - 1; i >= 0; i--) {
       const d = dudas[i]
-      if (d.origen === 'ia' && d.seccion === 'link' && archivosAplicados.some(a => String(d.texto ?? '').includes(a.archivo))) dudas.splice(i, 1)
+      if (d.origen === 'ia' && d.seccion === 'link' && (archivosAplicados.some(a => String(d.texto ?? '').includes(a.archivo)) || /archivo|pdf|aviso|suplemento/i.test(`${d.titulo ?? ''} ${d.texto ?? ''}`))) dudas.splice(i, 1)
     }
     dudas.push({
       titulo: 'Links armados con el nombre de archivo del pedido',

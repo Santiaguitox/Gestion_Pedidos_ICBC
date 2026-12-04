@@ -20,6 +20,7 @@ import { useTipos } from '@/hooks/useTipos'
 import { useTagsDisponibles } from '@/hooks/useTagsDisponibles'
 import { useUsuarios } from '@/hooks/useUsuarios'
 import { PedidoCardCompact, PedidoCardFull } from '@/components/pedidos/PedidoCard'
+import { estaDelLadoDelCliente } from '@/lib/estadosCliente'
 
 // Metadata de los 6 grupos "normales" (Vencidos se maneja aparte, con su
 // propio componente de acordeón de alerta — ver VencidosAcordeon más
@@ -258,13 +259,13 @@ export default function Dashboard() {
 
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0)
 
-  // Si el switch está activo, excluye los pedidos en estado
-  // "esperando_respuesta" antes de calcular grupos y conteos — así los
+  // Si el switch está activo, excluye los pedidos que están del lado del
+  // cliente ("esperando_respuesta" o "caducado", ver estadosCliente.js) antes de calcular grupos y conteos — así los
   // stat cards y las listas reflejan solo lo que está pendiente de
   // nuestro lado. Se aplica sobre el array crudo de la DB, antes de
   // cualquier clasificación semántica.
   const pedidosBaseSwitch = excluirEsperando
-    ? pedidos.filter(p => !p.estados?.includes('esperando_respuesta'))
+    ? pedidos.filter(p => !estaDelLadoDelCliente(p))
     : pedidos
 
   // Filtra por subtareas asignadas al usuario logueado.
