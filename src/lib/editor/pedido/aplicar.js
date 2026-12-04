@@ -228,9 +228,21 @@ const sinTags = t => String(t ?? '').replace(/<[^>]+>/g, '')
 
 // Si el texto actual está entero dentro de una negrita (<span>…</span>, como un título), el
 // texto nuevo conserva ese envoltorio.
+// Si el texto nuevo ya viene entero en una negrita (porque el pedido lo marca con **),
+// no se envuelve otra vez. Si el bloque actual empieza con una etiqueta en negrita
+// ("Fecha de licitación:") y el texto nuevo empieza con la misma etiqueta, se conserva.
 function conEnvoltorio(actual, htmlNuevo) {
-  const m = String(actual ?? '').trim().match(/^(<span\b[^>]*>)[^<]*(<\/span>)$/i)
-  return m ? `${m[1]}${htmlNuevo}${m[2]}` : htmlNuevo
+  const act = String(actual ?? '').trim()
+  const m = act.match(/^(<span\b[^>]*>)[^<]*(<\/span>)$/i)
+  if (m) return /^<span\b[^>]*>[^<]*<\/span>$/i.test(htmlNuevo) ? htmlNuevo : `${m[1]}${htmlNuevo}${m[2]}`
+  const e = act.match(/^(<span\b[^>]*>)([^<]*:)(<\/span>)(?=\s*[^<\s])/i)
+  if (e && !htmlNuevo.startsWith('<')) {
+    const etiqueta = e[2].trim().toLowerCase()
+    if (htmlNuevo.toLowerCase().startsWith(etiqueta)) {
+      return `${e[1]}${htmlNuevo.slice(0, etiqueta.length)}${e[3]}${htmlNuevo.slice(etiqueta.length)}`
+    }
+  }
+  return htmlNuevo
 }
 
 // Conserva los íconos (<img>) del comienzo del bloque, que no son texto.
