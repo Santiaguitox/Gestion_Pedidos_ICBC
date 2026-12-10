@@ -59,6 +59,15 @@ const ALLOWED_HOSTS_EXACTOS = ['d343t93odde9ul.cloudfront.net']
 
 const MAX_REDIRECTS = 3
 
+// El balanceador de icomm (awselb) rechazó con 403 las peticiones con un
+// User-Agent genérico: se envían las cabeceras que manda un Chrome real.
+const CABECERAS_NAVEGADOR = {
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
+  'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+  'Accept-Language': 'es-AR,es;q=0.9,en;q=0.8',
+  'Upgrade-Insecure-Requests': '1',
+}
+
 function hostnameEsPermitido(hostname) {
   if (ALLOWED_HOSTS_EXACTOS.includes(hostname)) return true
   return ALLOWED_HOST_SUFFIXES.some(
@@ -227,7 +236,7 @@ export default async function handler(req, res) {
 
   try {
     if (modo === 'imagen') {
-      const response = await fetchSeguro(url, { signal: AbortSignal.timeout(8000) })
+      const response = await fetchSeguro(url, { headers: CABECERAS_NAVEGADOR, signal: AbortSignal.timeout(8000) })
       if (!response.ok) { res.status(200).json({ error: 'No se pudo obtener la imagen' }); return }
 
       const buffer = await response.arrayBuffer()
@@ -252,7 +261,7 @@ export default async function handler(req, res) {
     } else {
       // Modo HTML: obtener el HTML de la URL
       const response = await fetchSeguro(url, {
-        headers: { 'User-Agent': 'Mozilla/5.0' },
+        headers: CABECERAS_NAVEGADOR,
         signal: AbortSignal.timeout(10000)
       })
       if (!response.ok) {
