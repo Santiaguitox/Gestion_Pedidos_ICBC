@@ -255,7 +255,15 @@ export default async function handler(req, res) {
         headers: { 'User-Agent': 'Mozilla/5.0' },
         signal: AbortSignal.timeout(10000)
       })
-      if (!response.ok) { res.status(502).json({ error: 'No se pudo obtener el HTML' }); return }
+      if (!response.ok) {
+        // Diagnóstico: se informa el status real que devolvió el servidor de origen
+        // y su cabecera server (no expone nada sensible) para distinguir un bloqueo
+        // (403/429) de una caída (5xx).
+        const origen = response.headers.get('server') || response.headers.get('via') || ''
+        console.error(`[proxy] origen respondió ${response.status} ${response.statusText} (server: ${origen || '-'}) para ${url}`)
+        res.status(502).json({ error: `No se pudo obtener el HTML (el origen respondió ${response.status}${response.statusText ? ' ' + response.statusText : ''}${origen ? ', server: ' + origen : ''})`, estadoOrigen: response.status })
+        return
+      }
       const html = await response.text()
       res.setHeader('Content-Type', 'text/html; charset=utf-8')
       res.status(200).send(html)
