@@ -6,7 +6,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/useAuth'
 import { useTheme } from '@/context/useTheme'
 import { useNotificaciones } from '@/context/useNotificaciones'
-import { LayoutGrid, ListTodo, CalendarDays, BarChart2, Bell, Users, LogOut, Sun, Moon, ChevronLeft, Trash2, Settings, X, ExternalLink, Menu, CheckCircle2, AlertCircle, Info, FileSearch, Database, Search, MailCheck, PenLine, ScanSearch } from 'lucide-react'
+import { LayoutGrid, ListTodo, CalendarDays, BarChart2, Bell, Users, LogOut, Sun, Moon, ChevronLeft, Trash2, Settings, X, ExternalLink, Menu, CheckCircle2, AlertCircle, Info, FileSearch, Database, Search, MailCheck, PenLine, ScanSearch, ClipboardCheck } from 'lucide-react'
 import { ROLES } from '@/lib/constants'
 import { rutaDeNotificacion } from '@/lib/notificaciones'
 import PerfilUsuario from '@/components/auth/PerfilUsuario'
@@ -194,6 +194,15 @@ function SidebarContent({ collapsed, onNavClick, onPerfil }) {
               title={collapsed ? 'Auditoría de piezas' : undefined}>
               <ScanSearch size={18} />{!collapsed && <span>Auditoría de piezas</span>}
             </NavLink>
+            {/* En prueba: solo super_admin. La barrera real está en la ruta
+                (App.jsx) y en la Edge Function revisar-pedido. */}
+            {isSuperAdmin && (
+              <NavLink to="/revision-pedido" onClick={onNavClick}
+                className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+                title={collapsed ? 'Revisión de pedido' : undefined}>
+                <ClipboardCheck size={18} />{!collapsed && <span>Revisión de pedido</span>}
+              </NavLink>
+            )}
           </>
         )}
       </nav>

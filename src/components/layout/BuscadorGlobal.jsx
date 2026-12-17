@@ -11,7 +11,7 @@ import { colorAvatar, iniciales } from '@/lib/avatares'
 import {
   Search, CornerDownLeft, ArrowUp, ArrowDown, Tag, Link2, X,
   LayoutGrid, ListTodo, CalendarDays, Bell, Users, Settings, Trash2, FileSearch, Database, MailCheck,
-  BarChart2, Plus, Sun, Moon, LogOut, History,
+  BarChart2, Plus, Sun, Moon, LogOut, History, ClipboardCheck,
 } from 'lucide-react'
 
 // Debounce simple: espera a que la persona deje de tipear antes de
@@ -47,6 +47,7 @@ const SECCIONES = [
   { label: 'Revisión de emails', to: '/revision-html', icon: FileSearch, sinViewer: true },
   { label: 'Revisión de BBDD', to: '/revision-bbdd', icon: Database, sinViewer: true },
   { label: 'Revisión de envíos', to: '/revision-envios', icon: MailCheck, sinViewer: true },
+  { label: 'Revisión de pedido', to: '/revision-pedido', icon: ClipboardCheck, rol: 'super_admin' },
 ]
 
 function puedeVer(item, role) {

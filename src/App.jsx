@@ -37,6 +37,7 @@ const RevisionBase = lazy(() => import('@/pages/RevisionBase'))
 const RevisionEnvios = lazy(() => import('@/pages/RevisionEnvios'))
 const EditorPiezas = lazy(() => import('@/pages/EditorPiezas'))
 const AuditoriaPiezas = lazy(() => import('@/pages/AuditoriaPiezas'))
+const RevisionPedido = lazy(() => import('@/pages/RevisionPedido'))
 const Estadisticas = lazy(() => import('@/pages/Estadisticas'))
 const Usuarios = lazy(() => import('@/pages/Usuarios'))
 const Papelera = lazy(() => import('@/pages/Papelera'))
@@ -104,6 +105,11 @@ export default function App() {
                 <Route path="auditoria-piezas" element={
                   <ProtectedRoute requiredRoles={[ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.COLABORADOR]}>
                     <AuditoriaPiezas />
+                  </ProtectedRoute>
+                } />
+                <Route path="revision-pedido" element={
+                  <ProtectedRoute requiredRoles={[ROLES.SUPER_ADMIN]}>
+                    <RevisionPedido />
                   </ProtectedRoute>
                 } />
                 <Route path="estadisticas" element={

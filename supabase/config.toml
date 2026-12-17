@@ -458,3 +458,8 @@ entrypoint = "./functions/revisar-ortografia/index.ts"
 enabled = true
 verify_jwt = true
 entrypoint = "./functions/interpretar-pedido/index.ts"
+
+[functions.revisar-pedido]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/revisar-pedido/index.ts"
