@@ -8,6 +8,9 @@
 //    puede pasarlo a "aplicado".
 //  - Si no hay chequeo literal y decide la IA, su "aplicado" solo vale si cita
 //    un fragmento que realmente está en la pieza.
+//  - Los cambios visuales se le muestran a la IA con las imágenes de la pieza
+//    (el header, banners). Su respuesta solo vale si dice en qué imagen lo
+//    leyó; si no, queda para revisar a mano.
 
 const MARCAS = /\[\/?(?:TACHADO|RESALTADO[^\]]*)\]|\[IMAGEN \d+\]/g
 const NOTAS = /\(\s*(?:\d+|\*)\s*\)/g
@@ -47,7 +50,7 @@ export function aplicaA(cambio, indicePieza) {
 }
 
 export function comoSeVerifica(c) {
-  if (c.manual) return 'A mano'
+  if (c.manual) return 'Mirando imágenes'
   if (c.contiene?.length || c.no_contiene?.length || c.links?.length) return 'Por código'
   return 'Con IA'
 }
@@ -63,7 +66,8 @@ export function verificarPorCodigo(cambios, pieza) {
 
   for (const c of cambios) {
     if (c.manual) {
-      resultados.push({ id: c.id, estado: 'manual', detalle: 'Es algo visual, miralo vos.' })
+      if (pieza.imagenes?.length) paraIa.push({ id: c.id, texto: c.texto, fallas: [], ref: null, visual: true })
+      else resultados.push({ id: c.id, estado: 'manual', detalle: 'Es algo visual, miralo vos.' })
       continue
     }
     const fallas = []
@@ -99,6 +103,7 @@ export function combinarConIa(paraIa, respuestaIa, pieza) {
   const porId = new Map((respuestaIa || []).map(r => [String(r.id), r]))
   return paraIa.map(p => {
     const r = porId.get(String(p.id))
+    if (p.visual) return combinarVisual(p, r, pieza)
     const cita = typeof r?.cita === 'string' ? r.cita : ''
     const citaValida = normalizar(cita).length >= 3 && texto.includes(normalizar(cita))
     const ref = p.ref || (citaValida ? { tipo: 'texto', fragmento: cita } : null)
@@ -116,6 +121,15 @@ export function combinarConIa(paraIa, respuestaIa, pieza) {
     if (r.estado === 'falta') return { id: p.id, estado: 'falta', detalle: r.detalle || 'No lo encontré en la pieza.', ref }
     return { id: p.id, estado: 'manual', detalle: r.detalle || 'Miralo vos.', ref }
   })
+}
+
+function combinarVisual(p, r, pieza) {
+  const src = Number.isInteger(r?.imagen) ? pieza.imagenes?.[r.imagen - 1] : null
+  const ref = src ? { tipo: 'img', src } : null
+  if (src && (r.estado === 'aplicado' || r.estado === 'falta') && r.detalle) {
+    return { id: p.id, estado: r.estado, detalle: `Leído en la imagen: ${r.detalle}`, ref }
+  }
+  return { id: p.id, estado: 'manual', detalle: r?.detalle || 'Es algo visual, miralo vos.', ref }
 }
 
 const ORDEN = { falta: 0, manual: 1, aplicado: 2 }

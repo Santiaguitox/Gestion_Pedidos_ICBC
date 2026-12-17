@@ -61,8 +61,28 @@ export async function consultarCambios({ pieza, cambios }) {
     nombre: pieza.nombre,
     texto: pieza.texto,
     links: pieza.links,
-    cambios: cambios.map(({ id, texto, fallas }) => ({ id: String(id), texto, fallas })),
+    // Las imágenes solo viajan si hay algún cambio visual para mirar.
+    imagenes: cambios.some(c => c.visual) ? pieza.imagenes : [],
+    cambios: cambios.map(({ id, texto, fallas, visual }) => ({ id: String(id), texto, fallas, visual: !!visual })),
   })
+}
+
+const HOST_IMAGENES = 'd343t93odde9ul.cloudfront.net'
+const MAX_IMAGENES_PIEZA = 6
+
+// Imágenes de la pieza que pueden tener un mensaje adentro (header, banners):
+// del CDN propio y sin contar íconos ni separadores.
+function imagenesConContenido(doc) {
+  const srcs = [...doc.querySelectorAll('img')]
+    .filter(img => !(Number.parseInt(img.getAttribute('width'), 10) < 150))
+    .map(img => (img.getAttribute('src') || '').trim())
+    .filter(src => {
+      try {
+        const u = new URL(src)
+        return u.protocol === 'https:' && u.hostname === HOST_IMAGENES && /\.(png|jpe?g|gif|webp)$/i.test(u.pathname)
+      } catch { return false }
+    })
+  return [...new Set(srcs)].slice(0, MAX_IMAGENES_PIEZA)
 }
 
 export async function traerPieza(url) {
@@ -77,5 +97,5 @@ export async function traerPieza(url) {
   const texto = extraerTextosPieza(doc).map(i => i.contenido).join('\n')
   if (!texto) throw new Error('La pieza se abrió pero no tiene texto. Revisá el link.')
   const links = [...new Set([...doc.querySelectorAll('a[href]')].map(a => a.getAttribute('href').trim()))]
-  return { html, texto, links }
+  return { html, texto, links, imagenes: imagenesConContenido(doc) }
 }

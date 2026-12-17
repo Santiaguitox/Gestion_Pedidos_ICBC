@@ -58,6 +58,7 @@ export default function RevisionPedido() {
   const [piezas, setPiezas] = useState([])
   const [cambios, setCambios] = useState([])
   const [avisos, setAvisos] = useState([])
+  const [resumenPedido, setResumenPedido] = useState('')
   const [piezasDelPedido, setPiezasDelPedido] = useState([])
   const [verificadas, setVerificadas] = useState(null)
   const [costoArmado, setCostoArmado] = useState(0)
@@ -70,6 +71,7 @@ export default function RevisionPedido() {
     setPiezas(detectadas)
     setCambios([])
     setAvisos([])
+    setResumenPedido('')
     setPiezasDelPedido([])
     setVerificadas(null)
     setError('')
@@ -84,6 +86,7 @@ export default function RevisionPedido() {
       const nuevos = anclarCambios(r.cambios, cadena.texto).map(c => ({ ...c, id: String(proximoId.current++) }))
       setCambios(nuevos)
       setAvisos(r.avisos)
+      setResumenPedido(r.resumen || '')
       setCostoArmado(r.costo)
       setPiezasDelPedido(elegidas)
       setVerificadas(null)
@@ -163,6 +166,7 @@ export default function RevisionPedido() {
           piezas={piezasDelPedido}
           cambios={cambios}
           avisos={avisos}
+          resumen={resumenPedido}
           costo={costoArmado}
           ocupado={ocupado}
           onCambios={editarCambios}

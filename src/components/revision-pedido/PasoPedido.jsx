@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { X, Mail, Pencil, AlertTriangle, Plus } from 'lucide-react'
+import { X, Mail, Pencil, AlertTriangle, Plus, Sparkles } from 'lucide-react'
 import { aplicaA, comoSeVerifica } from '@/lib/revision-pedido/verificar'
 
 function alcance(c, piezas) {
@@ -58,7 +58,7 @@ function Cambio({ c, piezas, ocupado, onGuardar, onQuitar }) {
   )
 }
 
-export function PasoPedido({ piezas, cambios, avisos, costo, ocupado, onCambios, nuevoId, onVerificar }) {
+export function PasoPedido({ piezas, cambios, avisos, resumen, costo, ocupado, onCambios, nuevoId, onVerificar }) {
   const [filtro, setFiltro] = useState(-1)
   const [agregando, setAgregando] = useState(false)
   const [nuevoTexto, setNuevoTexto] = useState('')
@@ -87,6 +87,12 @@ export function PasoPedido({ piezas, cambios, avisos, costo, ocupado, onCambios,
   return (
     <div className="rp-columnas">
       <div className="rp-columna-principal">
+        {resumen && (
+          <section className="rp-bloque rp-resumen">
+            <h2 className="rp-bloque-titulo"><Sparkles size={16} />De qué se trata</h2>
+            <p>{resumen}</p>
+          </section>
+        )}
         {piezas.length > 1 && (
           <div className="rp-filtros">
             <button type="button" className={`rp-filtro${filtro < 0 ? ' activo' : ''}`} onClick={() => setFiltro(-1)}>Todas las piezas</button>

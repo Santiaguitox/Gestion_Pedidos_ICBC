@@ -1,17 +1,78 @@
 import { useRef, useState } from 'react'
-import { Mail, ArrowRight, Upload } from 'lucide-react'
+import { Mail, ArrowRight, Upload, ExternalLink, Download, Users, MessagesSquare, CalendarDays } from 'lucide-react'
+import { CopyBtn } from '@/components/pedidos/CopyBtn'
+import { ConfirmModal } from '@/components/ui/ConfirmModal'
+import { useNotificaciones } from '@/context/useNotificaciones'
+import { descargarPiezaIndividual } from '@/lib/descargarPiezas'
 import { parsearEml, detectarPiezas } from '@/lib/revision-pedido/eml'
 
-function hostDe(url) {
-  try { return new URL(url).hostname } catch { return url }
+const RE_LINK = /^https?:\/\/([a-z0-9-]+\.)*icommarketing\.com\//i
+
+function InfoCadena({ asunto, info }) {
+  return (
+    <div className="rp-info">
+      <p className="rp-info-asunto">{asunto}</p>
+      <dl>
+        <div>
+          <dt><Users size={15} />Participan</dt>
+          <dd className="rp-info-personas">
+            {info.participantes.map(p => <span key={p.email + p.nombre} className="rp-persona" title={p.email}>{p.nombre}</span>)}
+          </dd>
+        </div>
+        <div>
+          <dt><MessagesSquare size={15} />Mensajes</dt>
+          <dd>{info.mensajes}</dd>
+        </div>
+        {info.hasta && (
+          <div>
+            <dt><CalendarDays size={15} />Fechas</dt>
+            <dd>{info.desde === info.hasta ? info.hasta : `Del ${info.desde} al ${info.hasta}`}</dd>
+          </div>
+        )}
+      </dl>
+    </div>
+  )
+}
+
+function CardPieza({ pieza, ocupado, onToggle, onDescargar }) {
+  return (
+    <div className={`entregable-item rp-pieza${pieza.seleccionada ? ' seleccionada' : ''}`}>
+      <div className="entregable-field-row">
+        <input
+          type="checkbox"
+          className="rp-pieza-check"
+          checked={pieza.seleccionada}
+          disabled={!!ocupado}
+          onChange={onToggle}
+          aria-label={`Revisar ${pieza.nombre}`}
+        />
+        <span className="entregable-field-key">Pieza:</span>
+        <span className="entregable-field-val" title={pieza.nombre}>{pieza.nombre}</span>
+        <CopyBtn text={pieza.nombre} />
+      </div>
+      <div className="entregable-link-box">
+        <a href={pieza.url} target="_blank" rel="noopener noreferrer" className="entregable-link-box-text">{pieza.url}</a>
+        <CopyBtn text={pieza.url} />
+        <a href={pieza.url} target="_blank" rel="noopener noreferrer" className="entregable-link-icon" title="Abrir" aria-label="Abrir la pieza">
+          <ExternalLink size={13} />
+        </a>
+        <button type="button" onClick={onDescargar} className="entregable-link-icon" title="Descargar HTML" aria-label="Descargar HTML">
+          <Download size={13} />
+        </button>
+      </div>
+    </div>
+  )
 }
 
 export function PasoCadena({ cadena, piezas, ocupado, onCadena, onPiezas, onSeguir }) {
   const inputRef = useRef(null)
+  const { showError } = useNotificaciones()
   const [arrastrando, setArrastrando] = useState(false)
   const [errorArchivo, setErrorArchivo] = useState('')
+  const [nombre, setNombre] = useState('')
   const [url, setUrl] = useState('')
   const [errorUrl, setErrorUrl] = useState('')
+  const [validacion, setValidacion] = useState(null)
 
   async function leer(archivo) {
     if (!archivo || ocupado) return
@@ -25,16 +86,39 @@ export function PasoCadena({ cadena, piezas, ocupado, onCadena, onPiezas, onSegu
     }
   }
 
+  // Se puede pegar la línea entera "nombre || link" en cualquiera de los dos campos.
+  function escribir(valor, setter) {
+    const partes = valor.split('||')
+    if (partes.length === 2 && RE_LINK.test(partes[1].trim())) {
+      setNombre(partes[0].trim())
+      setUrl(partes[1].trim())
+    } else {
+      setter(valor)
+    }
+  }
+
   function agregar(e) {
     e.preventDefault()
+    const n = nombre.trim()
     const u = url.trim()
-    if (!/^https?:\/\/([a-z0-9-]+\.)*icommarketing\.com\//i.test(u)) return setErrorUrl('Tiene que ser un link de una pieza en icommarketing.com.')
+    if (!n) return setErrorUrl('Poné el nombre de la pieza.')
+    if (!RE_LINK.test(u)) return setErrorUrl('Tiene que ser un link de una pieza en icommarketing.com.')
     setErrorUrl('')
+    setNombre('')
     setUrl('')
-    const existe = piezas.some(p => p.url === u)
-    onPiezas(existe
-      ? piezas.map(p => (p.url === u ? { ...p, seleccionada: true } : p))
-      : [...piezas, { url: u, nombre: `Pieza ${piezas.length + 1}`, seleccionada: true }])
+    onPiezas(piezas.some(p => p.url === u)
+      ? piezas.map(p => (p.url === u ? { ...p, nombre: n, seleccionada: true } : p))
+      : [...piezas, { url: u, nombre: n, seleccionada: true }])
+  }
+
+  async function descargar(p, continuar = false) {
+    const pieza = { nombre_pieza: p.nombre, link_online: p.url }
+    try {
+      const { problemas } = await descargarPiezaIndividual(pieza, { continuar })
+      if (!continuar && problemas.length) setValidacion({ pieza: p, problemas })
+    } catch {
+      showError('No se pudo descargar la pieza')
+    }
   }
 
   const elegidas = piezas.filter(p => p.seleccionada).length
@@ -75,6 +159,7 @@ export function PasoCadena({ cadena, piezas, ocupado, onCadena, onPiezas, onSegu
             La cadena tiene muchas imágenes. Voy a leer las {cadena.imagenes.length} más recientes, {cadena.imagenesOmitidas} quedan afuera.
           </p>
         )}
+        {cadena && <InfoCadena asunto={cadena.asunto} info={cadena.info} />}
       </section>
 
       {cadena && (
@@ -86,38 +171,29 @@ export function PasoCadena({ cadena, piezas, ocupado, onCadena, onPiezas, onSegu
           {piezas.length ? (
             <div className="rp-piezas">
               {piezas.map(p => (
-                <div key={p.url} className={`rp-pieza${p.seleccionada ? ' seleccionada' : ''}`}>
-                  <label className="rp-pieza-label">
-                    <input
-                      type="checkbox"
-                      checked={p.seleccionada}
-                      disabled={!!ocupado}
-                      onChange={() => onPiezas(piezas.map(x => (x.url === p.url ? { ...x, seleccionada: !x.seleccionada } : x)))}
-                    />
-                    <span className="rp-pieza-texto">
-                      <span className="rp-pieza-nombre">{p.nombre}</span>
-                      <span className="rp-pieza-host">{hostDe(p.url)}</span>
-                    </span>
-                  </label>
-                  <a className="rp-pieza-ver" href={p.url} target="_blank" rel="noopener noreferrer">Ver</a>
-                </div>
+                <CardPieza
+                  key={p.url}
+                  pieza={p}
+                  ocupado={ocupado}
+                  onToggle={() => onPiezas(piezas.map(x => (x.url === p.url ? { ...x, seleccionada: !x.seleccionada } : x)))}
+                  onDescargar={() => descargar(p)}
+                />
               ))}
             </div>
           ) : (
-            <p className="rp-nota">No encontré links de piezas en esta cadena. Sumalas por URL.</p>
+            <p className="rp-nota">No encontré links de piezas en esta cadena. Sumalas a mano acá abajo.</p>
           )}
           <form className="rp-url" onSubmit={agregar}>
+            <p className="rp-url-titulo">¿Falta alguna? Sumala con su nombre y su link (también podés pegar nombre || link)</p>
             <label className="rp-url-campo">
-              <span>¿Falta alguna? Sumala por URL</span>
-              <input
-                type="text"
-                value={url}
-                disabled={!!ocupado}
-                placeholder="https://icbc-info.icommarketing.com/..."
-                onChange={e => setUrl(e.target.value)}
-              />
+              <span>Nombre de la pieza</span>
+              <input type="text" value={nombre} disabled={!!ocupado} placeholder="pb-inv-previa-telecom-clase-31-v1" onChange={e => escribir(e.target.value, setNombre)} />
             </label>
-            <button type="submit" className="rp-btn-sec" disabled={!url.trim() || !!ocupado}>Agregar pieza</button>
+            <label className="rp-url-campo">
+              <span>Link de la pieza</span>
+              <input type="text" value={url} disabled={!!ocupado} placeholder="https://icbc-info.icommarketing.com/..." onChange={e => escribir(e.target.value, setUrl)} />
+            </label>
+            <button type="submit" className="rp-btn-sec" disabled={(!nombre.trim() && !url.trim()) || !!ocupado}>Agregar pieza</button>
           </form>
           {errorUrl && <p className="rp-error" role="alert">{errorUrl}</p>}
         </section>
@@ -132,6 +208,23 @@ export function PasoCadena({ cadena, piezas, ocupado, onCadena, onPiezas, onSegu
             {ocupado ? <><span className="rp-spinner" aria-hidden="true" />Armando...</> : <>Armar pedido final <ArrowRight size={18} /></>}
           </button>
         </div>
+      )}
+
+      {validacion && (
+        <ConfirmModal
+          open
+          title="Problemas de estructura detectados"
+          variant="warning"
+          confirmLabel="Descargar igual"
+          cancelLabel="Cancelar"
+          onConfirm={() => { const { pieza } = validacion; setValidacion(null); descargar(pieza, true) }}
+          onCancel={() => setValidacion(null)}
+          message={
+            <ul className="rp-validacion">
+              {validacion.problemas.map(p => <li key={p}>{p}</li>)}
+            </ul>
+          }
+        />
       )}
     </>
   )

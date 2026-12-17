@@ -146,3 +146,28 @@ describe('verificación', () => {
     expect(resumen([{ estado: 'falta' }, { estado: 'aplicado' }, { estado: 'aplicado' }]).texto).toBe('1 falta · 2 aplicados')
   })
 })
+
+describe('cambios visuales', () => {
+  const pieza = { texto: 'hola', links: [], imagenes: ['https://cdn/logo.png', 'https://cdn/header.png'] }
+  const cambios = [{ id: '1', texto: 'Header de dólares', manual: true }]
+  const { paraIa } = verificarPorCodigo(cambios, pieza)
+
+  it('van a la IA si la pieza tiene imágenes, y quedan a mano si no', () => {
+    expect(paraIa).toMatchObject([{ id: '1', visual: true }])
+    expect(verificarPorCodigo(cambios, { ...pieza, imagenes: [] }).resultados[0].estado).toBe('manual')
+  })
+
+  it('acepta aplicado o falta cuando la IA dice en qué imagen lo leyó', () => {
+    for (const estado of ['aplicado', 'falta']) {
+      const [r] = combinarConIa(paraIa, [{ id: '1', estado, imagen: 2, detalle: 'El header habla de dólares' }], pieza)
+      expect(r).toMatchObject({ estado, ref: { tipo: 'img', src: 'https://cdn/header.png' } })
+      expect(r.detalle).toContain('Leído en la imagen')
+    }
+  })
+
+  it('queda a mano si no señala una imagen real o no respondió', () => {
+    expect(combinarConIa(paraIa, [{ id: '1', estado: 'aplicado', imagen: 9, detalle: 'ok' }], pieza)[0].estado).toBe('manual')
+    expect(combinarConIa(paraIa, [{ id: '1', estado: 'aplicado', imagen: 0, detalle: 'ok' }], pieza)[0].estado).toBe('manual')
+    expect(combinarConIa(paraIa, [], pieza)[0].estado).toBe('manual')
+  })
+})

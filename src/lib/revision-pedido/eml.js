@@ -228,6 +228,44 @@ export function htmlAMarcado(html, imagenPorCid = () => '') {
     .trim()
 }
 
+const RE_AUTOR = /^El (?:[^,\n]+, )?(\d{1,2} [a-zñ.]+)[^\n]*?, ([^,\n(]+?) \(([^()\s]+@[^()\s]+)\) escribió:/gim
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic']
+
+function direcciones(valor) {
+  const out = []
+  const re = /(?:"([^"]*)"|([^,<>"]*))\s*<([^<>\s]+@[^<>\s]+)>|([^,<>"\s]+@[^,<>"\s]+)/g
+  let m
+  while ((m = re.exec(decodificarCabecera(valor || '')))) {
+    out.push({ nombre: (m[1] ?? m[2] ?? '').trim(), email: (m[3] ?? m[4]).toLowerCase() })
+  }
+  return out
+}
+
+// Quiénes participan, cuántos mensajes tiene la cadena y entre qué fechas.
+export function infoCadena(headers, texto) {
+  const porNombre = new Map()
+  const sumar = ({ nombre, email }) => {
+    const visible = nombre || email
+    // La misma persona puede figurar con dos dominios: se agrupa por nombre.
+    const clave = visible.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    if (!porNombre.has(clave)) porNombre.set(clave, { nombre: visible, email })
+  }
+  for (const k of ['from', 'to', 'cc']) direcciones(headers[k]).forEach(sumar)
+  const citados = [...texto.matchAll(RE_AUTOR)]
+  for (const m of citados) sumar({ nombre: m[2].trim(), email: m[3].toLowerCase() })
+
+  const f = /(\d{1,2}) ([A-Za-z]{3}) \d{4}/.exec(headers.date || '')
+  const en = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+  const mes = f ? en.indexOf(f[2].toLowerCase()) : -1
+  const hasta = mes >= 0 ? `${Number(f[1])} ${MESES[mes]}` : ''
+  return {
+    participantes: [...porNombre.values()],
+    mensajes: citados.length + 1,
+    desde: citados.length ? citados[citados.length - 1][1] : hasta,
+    hasta,
+  }
+}
+
 const ES_FIRMA = /firma|signature|logo[-_ ]?icomm|linkedin|instagram|facebook/i
 
 export function parsearEml(buffer) {
@@ -270,6 +308,7 @@ export function parsearEml(buffer) {
   const encabezado = `Mensaje más reciente. De: ${decodificarCabecera(headers.from || '')}. Fecha: ${headers.date || ''}. Asunto: ${asunto}`
   return {
     asunto,
+    info: infoCadena(headers, texto),
     texto: `${encabezado}\n\n${texto}`,
     imagenes: usadas.map(({ n, nombre, mediaType, data }) => ({ n, nombre, mediaType, data })),
     imagenesOmitidas: imagenes.length - usadas.length,
