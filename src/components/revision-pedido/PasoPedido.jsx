@@ -58,7 +58,7 @@ function Cambio({ c, piezas, ocupado, onGuardar, onQuitar }) {
   )
 }
 
-export function PasoPedido({ piezas, cambios, avisos, resumen, costo, ocupado, onCambios, nuevoId, onVerificar }) {
+export function PasoPedido({ piezas, cambios, avisos, resumen, costo, ocupado, onCambios, nuevoId, onVerificar, onCancelar }) {
   const [filtro, setFiltro] = useState(-1)
   const [agregando, setAgregando] = useState(false)
   const [nuevoTexto, setNuevoTexto] = useState('')
@@ -156,7 +156,12 @@ export function PasoPedido({ piezas, cambios, avisos, resumen, costo, ocupado, o
           <button type="button" className="rp-btn" disabled={!cambios.length || !!ocupado || agregando} onClick={onVerificar}>
             {ocupado ? <><span className="rp-spinner" aria-hidden="true" />Verificando...</> : 'Verificar piezas'}
           </button>
-          {ocupado && <span className="rp-nota" aria-live="polite">{ocupado}</span>}
+          {ocupado && (
+            <>
+              <span className="rp-nota" aria-live="polite">{ocupado}</span>
+              <button type="button" className="rp-btn-sec" onClick={onCancelar}>Cancelar</button>
+            </>
+          )}
         </div>
       </aside>
     </div>

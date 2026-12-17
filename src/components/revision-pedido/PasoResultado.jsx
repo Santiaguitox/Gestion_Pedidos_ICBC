@@ -68,6 +68,7 @@ export function PasoResultado({ piezas }) {
   // alts y ortografía) y queda guardado por pieza.
   async function analizar(p) {
     const guardar = valor => setAnalisis(a => ({ ...a, [p.url]: valor }))
+    if (!p.html) return guardar({ estado: 'error' })
     guardar({ estado: 'cargando' })
     try {
       const { resultados } = await correrRevisionCompleta({
@@ -157,6 +158,7 @@ export function PasoResultado({ piezas }) {
             </div>
             {/* Sin allow-scripts, igual que el resto de los previews de la app. */}
             <div className="rp-preview-body">
+              {!pieza.html && <p className="rp-nota rp-preview-vacio">No se pudo traer la pieza de nuevo para mostrarla.</p>}
               <iframe
                 key={pieza.url}
                 ref={frameRef}

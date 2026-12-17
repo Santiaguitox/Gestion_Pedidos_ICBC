@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import { extraerTextosPieza } from '@/lib/revision/textoPieza'
 
-async function llamar(body) {
+async function llamar(body, signal) {
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) throw new Error('Se venció la sesión. Volvé a entrar.')
 
@@ -9,7 +9,7 @@ async function llamar(body) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(270_000),
+    signal: signal ? AbortSignal.any([AbortSignal.timeout(270_000), signal]) : AbortSignal.timeout(270_000),
   })
   let data = null
   try { data = JSON.parse(await res.text()) } catch { /* cuerpo no JSON */ }
@@ -46,16 +46,16 @@ async function prepararImagen(img) {
   }
 }
 
-export async function armarPedido({ cadena, piezas, imagenes }) {
+export async function armarPedido({ cadena, piezas, imagenes, signal }) {
   return llamar({
     accion: 'armar',
     cadena,
     piezas: piezas.map(p => p.nombre),
     imagenes: await Promise.all(imagenes.map(prepararImagen)),
-  })
+  }, signal)
 }
 
-export async function consultarCambios({ pieza, cambios }) {
+export async function consultarCambios({ pieza, cambios, signal }) {
   return llamar({
     accion: 'verificar',
     nombre: pieza.nombre,
@@ -64,7 +64,7 @@ export async function consultarCambios({ pieza, cambios }) {
     // Las imágenes solo viajan si hay algún cambio visual para mirar.
     imagenes: cambios.some(c => c.visual) ? pieza.imagenes : [],
     cambios: cambios.map(({ id, texto, fallas, visual }) => ({ id: String(id), texto, fallas, visual: !!visual })),
-  })
+  }, signal)
 }
 
 const HOST_IMAGENES = 'd343t93odde9ul.cloudfront.net'
@@ -85,8 +85,8 @@ function imagenesConContenido(doc) {
   return [...new Set(srcs)].slice(0, MAX_IMAGENES_PIEZA)
 }
 
-export async function traerPieza(url) {
-  const res = await fetch(`/api/proxy?url=${encodeURIComponent(url)}`)
+export async function traerPieza(url, signal) {
+  const res = await fetch(`/api/proxy?url=${encodeURIComponent(url)}`, { signal })
   if (!res.ok) {
     let detalle = ''
     try { detalle = (await res.json())?.error ?? '' } catch { /* cuerpo no JSON */ }

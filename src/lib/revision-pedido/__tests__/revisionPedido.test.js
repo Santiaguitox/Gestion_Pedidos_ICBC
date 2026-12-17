@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { htmlAMarcado, parsearEml, detectarPiezas, decodificarCabecera } from '../eml'
 import { normalizar, anclarCambios, verificarPorCodigo, combinarConIa, resumen, aplicaA } from '../verificar'
+import { marcarFinales } from '../versiones'
 
 const bytes = s => new TextEncoder().encode(s).buffer
 
@@ -73,7 +74,7 @@ describe('detectarPiezas', () => {
   const u = n => `https://icbc-info.icommarketing.com/cliente_piezas_ver.aspx?${n}`
   it('preselecciona solo las del mensaje más reciente con links', () => {
     const t = ['Actualizadas', 'cg-pieza-v2', u('nueva'), 'El mar, 15 dic escribió:', 'referencia', u('vieja')].join('\n')
-    expect(detectarPiezas(t)).toEqual([
+    expect(detectarPiezas(t)).toMatchObject([
       { url: u('nueva'), nombre: 'cg-pieza-v2', seleccionada: true },
       { url: u('vieja'), nombre: 'referencia', seleccionada: false },
     ])
@@ -169,5 +170,44 @@ describe('cambios visuales', () => {
     expect(combinarConIa(paraIa, [{ id: '1', estado: 'aplicado', imagen: 9, detalle: 'ok' }], pieza)[0].estado).toBe('manual')
     expect(combinarConIa(paraIa, [{ id: '1', estado: 'aplicado', imagen: 0, detalle: 'ok' }], pieza)[0].estado).toBe('manual')
     expect(combinarConIa(paraIa, [], pieza)[0].estado).toBe('manual')
+  })
+})
+
+describe('versiones y piezas repetidas', () => {
+  const U = (id, dom = 'icbc-info') => `https://${dom}.icommarketing.com/cliente_piezas_ver.aspx?${id}`
+  const texto = [
+    'Mensaje más reciente.',
+    'Dejo piezas:',
+    `eb-gral-navidad-2026-v3 ${U('AAAAAAAAAAAA3')}`,
+    `eb-gral-navidad-2026-v3 ${U('AAAAAAAAAAAA3', 'icbc-info-ai')}`,
+    `cg-gral-navidad-2026-v1 ${U('BBBBBBBBBBBB1')}`,
+    'El mar, 15 dic 2026 a la(s) 5:59 p.m., Alguien (a@b.com) escribió:',
+    'Vengo con feedback',
+    U('CCCCCCCCCCCC0'),
+    `eb-gral-navidad-2026-v2 ${U('AAAAAAAAAAAA2')}`,
+  ].join('\n')
+  const piezas = detectarPiezas(texto)
+
+  it('junta la misma pieza aunque cambie el dominio', () => {
+    expect(piezas.filter(p => p.nombre === 'eb-gral-navidad-2026-v3')).toHaveLength(1)
+    expect(piezas).toHaveLength(4)
+  })
+
+  it('tilda solo la versión más alta de cada pieza del mensaje reciente', () => {
+    const v = n => piezas.find(p => p.nombre === n)
+    expect(v('eb-gral-navidad-2026-v3')).toMatchObject({ esFinal: true, delPedido: true, seleccionada: true, versiones: 2 })
+    expect(v('eb-gral-navidad-2026-v2')).toMatchObject({ esFinal: false, seleccionada: false, masNueva: 'eb-gral-navidad-2026-v3' })
+    expect(v('cg-gral-navidad-2026-v1').seleccionada).toBe(true)
+  })
+
+  it('una frase suelta no pasa por nombre de pieza', () => {
+    const sinNombre = piezas.find(p => p.url.endsWith('CCCCCCCCCCCC0'))
+    expect(sinNombre).toMatchObject({ sinNombre: true, seleccionada: false })
+  })
+
+  it('al renombrar a una versión más alta cambia cuál es la final', () => {
+    const nuevas = marcarFinales(piezas.map(p => (p.nombre.endsWith('v2') ? { ...p, nombre: 'eb-gral-navidad-2026-v4' } : p)))
+    expect(nuevas.find(p => p.nombre.endsWith('v4')).esFinal).toBe(true)
+    expect(nuevas.find(p => p.nombre.endsWith('v3')).esFinal).toBe(false)
   })
 })

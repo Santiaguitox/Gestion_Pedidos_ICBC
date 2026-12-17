@@ -7,6 +7,8 @@
 //
 // Sin DOMParser a propósito: así se prueba con vitest en entorno node.
 
+import { idPieza, marcarFinales } from '@/lib/revision-pedido/versiones'
+
 const MIN_BYTES_IMAGEN = 4 * 1024
 export const MAX_IMAGENES = 12
 
@@ -318,12 +320,13 @@ export function parsearEml(buffer) {
 const RE_PIEZA = /https?:\/\/[a-z0-9.-]*icommarketing\.com\/cliente_piezas_ver\.aspx\?[^\s()<>"'\]]+/gi
 const RE_INICIO_MENSAJE = /escribi[oó]:|wrote:/i
 
-// Piezas linkeadas en la cadena. Vienen preseleccionadas las del mensaje más
-// reciente que trae links; las de mensajes anteriores se listan sin tildar
-// (suelen ser referencias o versiones viejas).
+// Piezas linkeadas en la cadena, sin repetidas (la misma pieza con otro dominio
+// cuenta una vez). De cada familia de versiones la más alta es la final y solo
+// viene tildada si su familia aparece en el mensaje más reciente con links; el
+// resto se lista aparte como versiones que se presumen viejas.
 export function detectarPiezas(texto) {
   const lineas = texto.split('\n')
-  const porUrl = new Map()
+  const porId = new Map()
   let mensaje = 0
   let previa = ''
   for (const linea of lineas) {
@@ -333,8 +336,9 @@ export function detectarPiezas(texto) {
       const antes = linea.slice(0, linea.search(RE_PIEZA))
       const candidato = limpiarNombre(antes) || limpiarNombre(previa)
       for (const url of urls) {
-        const existente = porUrl.get(url)
-        if (!existente) porUrl.set(url, { url, nombre: candidato, mensaje })
+        const id = idPieza(url)
+        const existente = porId.get(id)
+        if (!existente) porId.set(id, { url, nombre: candidato, mensaje })
         else if (!existente.nombre && candidato) existente.nombre = candidato
       }
       previa = ''
@@ -342,17 +346,22 @@ export function detectarPiezas(texto) {
       previa = linea
     }
   }
-  const piezas = [...porUrl.values()]
-  const masReciente = piezas.length ? Math.min(...piezas.map(p => p.mensaje)) : 0
-  return piezas.map((p, i) => ({
-    url: p.url,
-    nombre: p.nombre || `Pieza ${i + 1}`,
-    seleccionada: p.mensaje === masReciente,
-  }))
+  const lista = [...porId.values()].map((p, i) => ({ url: p.url, nombre: p.nombre || `Pieza ${i + 1}`, sinNombre: !p.nombre, mensaje: p.mensaje }))
+  const masReciente = lista.length ? Math.min(...lista.map(p => p.mensaje)) : 0
+  const marcadas = marcarFinales(lista)
+  const recientes = new Set(marcadas.filter(p => p.mensaje === masReciente).map(p => p.familia))
+  // delPedido: la versión final de algo que se pidió en el último mensaje.
+  return marcadas.map(p => {
+    const delPedido = p.esFinal && recientes.has(p.familia)
+    return { ...p, delPedido, seleccionada: delPedido }
+  })
 }
 
+// Los nombres de pieza son de una sola palabra (eb-gral-feriados-2026-v1): una
+// frase del mail que quedó antes del link no es un nombre.
+const NOMBRE_PIEZA = /^[a-z0-9][a-z0-9_.-]{4,80}$/i
+
 function limpiarNombre(s) {
-  const t = (s || '').replace(/\[\/?(TACHADO|RESALTADO[^\]]*)\]/g, '').replace(/[(:\-–\s]+$/, '').replace(/^[\s>*•-]+/, '').trim()
-  if (!t || t.length > 90 || /https?:\/\/|^\[IMAGEN/i.test(t)) return ''
-  return t
+  const t = (s || '').replace(/\[\/?(TACHADO|RESALTADO[^\]]*)\]/g, '').replace(/[(:|\-–\s]+$/, '').replace(/^[\s>*•-]+/, '').trim()
+  return NOMBRE_PIEZA.test(t) ? t : ''
 }
